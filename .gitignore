@@ -1,6 +1,15 @@
+<<<<<<< HEAD
 node_modules/
 .env
 data.json
 .env
 
 .env
+=======
+node_modules/
+.env
+data.json
+.env
+
+.env
+>>>>>>> 536864a (Update SamsusPulse auth, role rules, and publisher)

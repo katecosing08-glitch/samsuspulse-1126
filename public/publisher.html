@@ -165,11 +165,11 @@
     localStorage.removeItem("samsuspulse_user");
     localStorage.removeItem("samsuspulse_token");
 
-    const titleInput = document.getElementById("postTitle");
-    const contentInput = document.getElementById("postContent");
-    const submitBtn = document.getElementById("submitBtn");
-    const statusEl = document.getElementById("statusMsg");
-    const authorInfoEl = document.getElementById("authorInfo");
+    var titleInput = document.getElementById("postTitle");
+    var contentInput = document.getElementById("postContent");
+    var submitBtn = document.getElementById("submitBtn");
+    var statusEl = document.getElementById("statusMsg");
+    var authorInfoEl = document.getElementById("authorInfo");
 
     function redirectToLogin() {
       sessionStorage.removeItem("samsuspulse_user");
@@ -310,3 +310,4 @@
   </script>
 </body>
 </html>
+>>>>>>> 536864a (Update SamsusPulse auth, role rules, and publisher)

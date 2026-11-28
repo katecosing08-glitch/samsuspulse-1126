@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -562,3 +563,686 @@
   </script>
 </body>
 </html>
+=======
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SamsusPulse // Device Alert Portal</title>
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --card: rgba(22, 22, 28, 0.85);
+      --crimson: #dc143c;
+      --wine: #800020;
+      --gold: #f5c542;
+      --text: #f4f4f6;
+      --muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #2b0711, var(--bg) 55%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .device-toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      max-width: 340px;
+      width: calc(100% - 40px);
+      background: rgba(24, 24, 32, 0.96);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      border-left: 4px solid var(--gold);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+      z-index: 50;
+      animation: slideIn 0.25s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .toast-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0;
+      margin: 0;
+      width: auto;
+      cursor: pointer;
+    }
+
+    .toast-close:hover { color: #fff; box-shadow: none; transform: none; }
+
+    .toast-body {
+      font-size: 0.84rem;
+      color: #e5e7eb;
+      line-height: 1.45;
+    }
+
+    .toast-pin {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(245, 197, 66, 0.12);
+      border: 1px dashed rgba(245, 197, 66, 0.5);
+      color: var(--gold);
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 6px;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 960px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .brand-panel { padding: 10px; }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(220, 20, 60, 0.15);
+      border: 1px solid rgba(220, 20, 60, 0.4);
+      color: var(--gold);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 2.7rem;
+      line-height: 1.15;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #ffffff 30%, var(--crimson) 85%, var(--gold));
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .description {
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 1rem;
+      margin-bottom: 24px;
+    }
+
+    .features {
+      display: grid;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: #d1d5db;
+    }
+
+    .features div {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    .auth-card {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .step-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(10, 10, 14, 0.8);
+      color: white;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input:focus, select:focus { border-color: var(--crimson); }
+
+    .admin-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(220, 20, 60, 0.08);
+      border: 1px solid rgba(245, 197, 66, 0.28);
+      margin-bottom: 16px;
+    }
+
+    .admin-slot-note {
+      font-size: 0.78rem;
+      color: var(--gold);
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+      width: auto;
+      padding: 0;
+      margin-top: 4px;
+    }
+
+    .link-btn:hover {
+      box-shadow: none;
+      transform: none;
+      color: #fff;
+    }
+
+    .pin-input {
+      letter-spacing: 8px;
+      font-size: 1.25rem;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--crimson), var(--wine));
+      color: white;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(220, 20, 60, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .btn-secondary:hover {
+      box-shadow: none;
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .status {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      text-align: center;
+      min-height: 20px;
+    }
+    .error { color: #ff6b81; }
+    .success { color: #4ade80; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div id="device-toast" class="device-toast hidden" role="status" aria-live="polite">
+    <div class="toast-header">
+      <span>Device Alert // SamsusPulse</span>
+      <button type="button" class="toast-close" id="close-toast-btn" aria-label="Dismiss alert">&times;</button>
+    </div>
+    <div class="toast-body" id="toast-message">6-digit login code delivered to this device:</div>
+    <div class="toast-pin" id="toast-pin-value">000000</div>
+  </div>
+
+  <div class="container">
+    <div class="brand-panel">
+      <span class="badge">Full-Stack Express Project // 1126</span>
+      <h1>SamsusPulse</h1>
+      <p class="description">
+        A live community board and announcement dashboard powered by Node.js and Express.js.
+        Sign in with your name and role using a 6-digit device alert PIN.
+      </p>
+      <div class="features">
+        <div><span class="dot"></span> Dynamic identity detection for Admin, Member, and Guest visitors</div>
+        <div><span class="dot"></span> Shared live community feed with author &amp; admin delete controls</div>
+        <div><span class="dot"></span> Isolated tab session so each user sees their own profile</div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <!-- Step 1: Request Device PIN -->
+      <form id="request-pin-form">
+        <div class="step-title">Device Alert Login</div>
+        <p class="step-sub">Enter your name and role to receive a 6-digit PIN on this device.</p>
+
+        <div class="form-group">
+          <label for="device">Device Name / Label</label>
+          <input
+            type="text"
+            id="device"
+            placeholder="e.g. Friend's Phone or Laptop"
+            value="This Device"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="name">Your Display Name</label>
+          <input type="text" id="name" placeholder="Enter your name (leave blank for Guest)" />
+        </div>
+
+        <div class="form-group">
+          <label for="role">Role</label>
+          <select id="role">
+            <option value="Member" selected>Member</option>
+            <option value="Admin">Admin</option>
+            <option value="Guest">Guest</option>
+          </select>
+        </div>
+
+        <!-- Admin Invite + Personal Password Section -->
+        <div id="admin-auth-box" class="admin-box hidden">
+          <div class="admin-slot-note" id="admin-slot-note">
+            Checking Admin slots...
+          </div>
+
+          <div class="form-group" id="invite-code-group">
+            <label for="invite-code">Admin Invite Code (First-Time Admin Sign-Up)</label>
+            <input
+              type="password"
+              id="invite-code"
+              placeholder="Enter invite code to claim an Admin slot"
+            />
+          </div>
+
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label for="admin-password" id="admin-password-label">Create Your Personal Admin Password</label>
+            <input
+              type="password"
+              id="admin-password"
+              placeholder="Minimum 6 characters"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <button type="button" class="link-btn" id="open-change-pw-btn">
+            Already an Admin? Change your password
+          </button>
+        </div>
+
+        <button type="submit" id="send-pin-btn">Send Device Alert PIN</button>
+        <div class="status" id="request-status"></div>
+      </form>
+
+      <!-- Change Admin Password Form -->
+      <form id="change-password-form" class="hidden">
+        <div class="step-title">Change Admin Password</div>
+        <p class="step-sub">Update the personal password for your registered Admin account.</p>
+
+        <div class="form-group">
+          <label for="cp-name">Admin Display Name</label>
+          <input type="text" id="cp-name" placeholder="Enter your registered Admin name" required />
+        </div>
+
+        <div class="form-group">
+          <label for="cp-current">Current Password</label>
+          <input type="password" id="cp-current" placeholder="Enter current password" required />
+        </div>
+
+        <div class="form-group">
+          <label for="cp-new">New Password (Min 6 Characters)</label>
+          <input type="password" id="cp-new" placeholder="Enter new password" minlength="6" required />
+        </div>
+
+        <button type="submit" id="cp-submit-btn">Save New Admin Password</button>
+        <button type="button" class="btn-secondary" id="cp-cancel-btn">Back to Login</button>
+        <div class="status" id="cp-status"></div>
+      </form>
+
+      <!-- Step 2: Verify Device PIN -->
+      <form id="verify-pin-form" class="hidden">
+        <div class="step-title">Enter 6-Digit Device PIN</div>
+        <p class="step-sub" id="pin-target-label">Enter the PIN shown in your device alert.</p>
+
+        <div class="form-group">
+          <label for="pin">One-Time Device PIN</label>
+          <input
+            type="text"
+            id="pin"
+            class="pin-input"
+            inputmode="numeric"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            placeholder="000000"
+            required
+          />
+        </div>
+
+        <button type="submit" id="verify-pin-btn">Verify &amp; Access Dashboard</button>
+        <button type="button" class="btn-secondary" id="back-btn">Change Details / Resend PIN</button>
+        <div class="status" id="verify-status"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    localStorage.removeItem("samsuspulse_user");
+    localStorage.removeItem("samsuspulse_token");
+
+    let activeRequestId = "";
+    let activeDevice = "This Device";
+    let adminCheckTimer = null;
+
+    const requestForm = document.getElementById("request-pin-form");
+    const verifyForm = document.getElementById("verify-pin-form");
+    const changePwForm = document.getElementById("change-password-form");
+    const roleSelect = document.getElementById("role");
+    const nameInput = document.getElementById("name");
+    const adminAuthBox = document.getElementById("admin-auth-box");
+    const adminSlotNote = document.getElementById("admin-slot-note");
+    const inviteCodeGroup = document.getElementById("invite-code-group");
+    const inviteCodeInput = document.getElementById("invite-code");
+    const adminPasswordLabel = document.getElementById("admin-password-label");
+    const adminPasswordInput = document.getElementById("admin-password");
+    const toastEl = document.getElementById("device-toast");
+    const toastMsgEl = document.getElementById("toast-message");
+    const toastPinEl = document.getElementById("toast-pin-value");
+
+    function showDeviceAlert(device, name, role, pin, minutes = 5) {
+      toastMsgEl.textContent = `Login PIN for ${name} (${role}) on ${device} (${minutes}m):`;
+      toastPinEl.textContent = pin;
+      toastEl.classList.remove("hidden");
+    }
+
+    async function refreshAdminStatus() {
+      if (roleSelect.value !== "Admin") return;
+      const typedName = nameInput.value.trim();
+      try {
+        const res = await fetch(`/api/auth/admin-status?name=${encodeURIComponent(typedName)}`);
+        const data = await res.json();
+        if (!res.ok) return;
+
+        if (data.isRegistered) {
+          adminSlotNote.textContent =
+            `Registered Admin detected (${data.registeredCount}/${data.maxAdmins} slots used). Enter your personal password.`;
+          inviteCodeGroup.classList.add("hidden");
+          inviteCodeInput.required = false;
+          adminPasswordLabel.textContent = "Your Personal Admin Password";
+        } else {
+          adminSlotNote.textContent =
+            `Admin Slots: ${data.registeredCount}/${data.maxAdmins} claimed (${data.slotsRemaining} remaining).`;
+          inviteCodeGroup.classList.remove("hidden");
+          inviteCodeInput.required = data.slotsRemaining > 0;
+          adminPasswordLabel.textContent = "Create Your Personal Admin Password";
+        }
+      } catch {}
+    }
+
+    function updateRoleUI() {
+      const role = roleSelect.value;
+      if (role === "Admin") {
+        adminAuthBox.classList.remove("hidden");
+        adminPasswordInput.required = true;
+        refreshAdminStatus();
+      } else {
+        adminAuthBox.classList.add("hidden");
+        adminPasswordInput.required = false;
+        inviteCodeInput.required = false;
+      }
+
+      if (role === "Guest" && !nameInput.value.trim()) {
+        nameInput.placeholder = "Guest (optional)";
+      } else {
+        nameInput.placeholder = "Enter your name";
+      }
+    }
+
+    roleSelect.addEventListener("change", updateRoleUI);
+
+    nameInput.addEventListener("input", () => {
+      if (roleSelect.value !== "Admin") return;
+      clearTimeout(adminCheckTimer);
+      adminCheckTimer = setTimeout(refreshAdminStatus, 250);
+    });
+
+    document.getElementById("close-toast-btn").addEventListener("click", () => {
+      toastEl.classList.add("hidden");
+    });
+
+    document.getElementById("open-change-pw-btn").addEventListener("click", () => {
+      document.getElementById("cp-name").value = nameInput.value.trim();
+      document.getElementById("cp-current").value = "";
+      document.getElementById("cp-new").value = "";
+      document.getElementById("cp-status").textContent = "";
+      requestForm.classList.add("hidden");
+      changePwForm.classList.remove("hidden");
+    });
+
+    document.getElementById("cp-cancel-btn").addEventListener("click", () => {
+      changePwForm.classList.add("hidden");
+      requestForm.classList.remove("hidden");
+    });
+
+    changePwForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("cp-status");
+      const btn = document.getElementById("cp-submit-btn");
+      const name = document.getElementById("cp-name").value.trim();
+      const currentPassword = document.getElementById("cp-current").value;
+      const newPassword = document.getElementById("cp-new").value;
+
+      statusEl.className = "status";
+      statusEl.textContent = "Updating password...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch("/api/auth/change-admin-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, currentPassword, newPassword })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.className = "status error";
+          statusEl.textContent = data.error || "Could not update password.";
+        } else {
+          statusEl.className = "status success";
+          statusEl.textContent = data.message;
+          nameInput.value = name;
+          setTimeout(() => {
+            changePwForm.classList.add("hidden");
+            requestForm.classList.remove("hidden");
+            updateRoleUI();
+          }, 1100);
+        }
+      } catch {
+        statusEl.className = "status error";
+        statusEl.textContent = "Network error while updating password.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    requestForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("request-status");
+      const btn = document.getElementById("send-pin-btn");
+      const device = document.getElementById("device").value.trim() || "This Device";
+      const role = roleSelect.value;
+      const rawName = nameInput.value.trim();
+      const name = role === "Guest" && !rawName ? "Guest" : rawName;
+
+      if (!name) {
+        statusEl.className = "status error";
+        statusEl.textContent = "Please enter your name or choose Guest.";
+        return;
+      }
+
+      statusEl.className = "status";
+      statusEl.textContent = "Sending device alert...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch("/api/auth/request-pin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            device,
+            name,
+            role,
+            inviteCode: role === "Admin" ? inviteCodeInput.value.trim() : "",
+            adminPassword: role === "Admin" ? adminPasswordInput.value : ""
+          })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          statusEl.className = "status error";
+          statusEl.textContent = data.error || "Could not send device alert.";
+        } else {
+          activeRequestId = data.requestId || "";
+          activeDevice = device;
+          document.getElementById("pin-target-label").textContent =
+            `Enter the 6-digit PIN for ${name} (${role}) on ${device}.`;
+          if (data.deviceAlert?.pin) {
+            showDeviceAlert(
+              data.deviceAlert.device || device,
+              data.deviceAlert.name || name,
+              data.deviceAlert.role || role,
+              data.deviceAlert.pin,
+              data.deviceAlert.expiresInMinutes || 5
+            );
+          }
+          requestForm.classList.add("hidden");
+          verifyForm.classList.remove("hidden");
+          document.getElementById("pin").focus();
+          document.getElementById("verify-status").className = "status success";
+          document.getElementById("verify-status").textContent = data.message || "Device alert sent!";
+        }
+      } catch {
+        statusEl.className = "status error";
+        statusEl.textContent = "Network error. Make sure the Express server is running.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    verifyForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("verify-status");
+      const btn = document.getElementById("verify-pin-btn");
+      const pin = document.getElementById("pin").value.trim();
+
+      statusEl.className = "status";
+      statusEl.textContent = "Verifying device PIN...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch("/api/auth/verify-pin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ requestId: activeRequestId, device: activeDevice, pin })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          statusEl.className = "status error";
+          statusEl.textContent = data.error || "PIN verification failed.";
+        } else {
+          statusEl.className = "status success";
+          statusEl.textContent = (data.message || "Verified!") + " Redirecting...";
+          toastEl.classList.add("hidden");
+          sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
+          if (data.token) {
+            sessionStorage.setItem("samsuspulse_token", data.token);
+          }
+          setTimeout(() => {
+            window.location.replace("/index.html");
+          }, 400);
+        }
+      } catch {
+        statusEl.className = "status error";
+        statusEl.textContent = "Network error while verifying PIN.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("back-btn").addEventListener("click", () => {
+      activeRequestId = "";
+      verifyForm.classList.add("hidden");
+      requestForm.classList.remove("hidden");
+      document.getElementById("pin").value = "";
+      document.getElementById("verify-status").textContent = "";
+      document.getElementById("request-status").textContent = "";
+    });
+
+    updateRoleUI();
+  </script>
+</body>
+</html>
+>>>>>>> 536864a (Update SamsusPulse auth, role rules, and publisher)
