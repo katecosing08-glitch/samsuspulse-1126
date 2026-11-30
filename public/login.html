@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SamsusPulse // Device Alert Portal</title>
+  <title>SamsusPulse // Dashboard</title>
   <style>
     :root {
       --bg: #0a0a0c;
-      --card: rgba(22, 22, 28, 0.85);
+      --surface: rgba(22, 22, 28, 0.88);
+      --surface-elevated: rgba(30, 30, 38, 0.92);
       --crimson: #dc143c;
       --wine: #800020;
       --gold: #f5c542;
@@ -16,777 +17,548 @@
       --border: rgba(255, 255, 255, 0.1);
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
 
     body {
       min-height: 100vh;
       background: radial-gradient(circle at top right, #2b0711, var(--bg) 55%);
       color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .device-toast {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      max-width: 340px;
-      width: calc(100% - 40px);
-      background: rgba(24, 24, 32, 0.96);
-      border: 1px solid rgba(245, 197, 66, 0.45);
-      border-left: 4px solid var(--gold);
-      border-radius: 14px;
-      padding: 14px 16px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
-      z-index: 50;
-      animation: slideIn 0.25s ease-out;
-    }
-
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(-10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .toast-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 6px;
-    }
-
-    .toast-close {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 1rem;
-      line-height: 1;
-      padding: 0;
-      margin: 0;
-      width: auto;
-      cursor: pointer;
-    }
-
-    .toast-close:hover { color: #fff; box-shadow: none; transform: none; }
-
-    .toast-body {
-      font-size: 0.84rem;
-      color: #e5e7eb;
-      line-height: 1.45;
-    }
-
-    .toast-pin {
-      margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      background: rgba(245, 197, 66, 0.12);
-      border: 1px dashed rgba(245, 197, 66, 0.5);
-      color: var(--gold);
-      font-size: 1.2rem;
-      font-weight: 800;
-      letter-spacing: 6px;
-      text-align: center;
+      padding: 28px 20px 60px;
     }
 
     .container {
       max-width: 960px;
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 32px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-title span.pulse {
+      color: var(--crimson);
+    }
+
+    .brand-title span.tag {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      margin-left: 6px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
       align-items: center;
     }
 
-    @media (max-width: 768px) {
-      .container { grid-template-columns: 1fr; }
-    }
-
-    .brand-panel { padding: 10px; }
-    .badge {
-      display: inline-block;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(220, 20, 60, 0.15);
-      border: 1px solid rgba(220, 20, 60, 0.4);
-      color: var(--gold);
-      font-size: 0.78rem;
+    button,
+    a.btn-link {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
       font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      margin-bottom: 16px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s, color 0.2s;
     }
 
-    h1 {
-      font-size: 2.7rem;
-      line-height: 1.15;
-      margin-bottom: 16px;
-      background: linear-gradient(135deg, #ffffff 30%, var(--crimson) 85%, var(--gold));
-      background-clip: text;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .btn-primary {
+      background: linear-gradient(135deg, var(--crimson), var(--wine));
+      color: #fff;
     }
 
-    .description {
-      color: var(--muted);
-      line-height: 1.65;
-      font-size: 1rem;
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(220, 20, 60, 0.35);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
       margin-bottom: 24px;
     }
 
-    .features {
-      display: grid;
-      gap: 12px;
-      font-size: 0.9rem;
-      color: #d1d5db;
+    @media (max-width: 720px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
-    .features div {
+    .stat-card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-value.role-accent {
+      color: var(--gold);
+    }
+
+    .about-card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 32px;
+    }
+
+    .about-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .about-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .about-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .about-text {
+      font-size: 0.92rem;
+      color: #d1d5db;
+      line-height: 1.6;
+    }
+
+    .section-heading {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+
+    .feed-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .post-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--crimson);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .post-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .post-author-row {
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--gold);
-      box-shadow: 0 0 10px var(--gold);
-    }
-
-    .auth-card {
-      background: var(--card);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 32px;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
-    }
-
-    .step-title {
-      font-size: 1.15rem;
+    .post-author {
       font-weight: 700;
-      margin-bottom: 6px;
+      font-size: 0.95rem;
       color: #fff;
     }
 
-    .step-sub {
-      font-size: 0.85rem;
+    .role-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(220, 20, 60, 0.18);
+      border: 1px solid rgba(220, 20, 60, 0.45);
+      color: #ff859b;
+    }
+
+    .post-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .post-time {
+      font-size: 0.8rem;
       color: var(--muted);
-      margin-bottom: 20px;
     }
 
-    .form-group { margin-bottom: 16px; }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
-    input, select {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
+    .btn-delete {
+      background: rgba(220, 20, 60, 0.14);
+      border: 1px solid rgba(220, 20, 60, 0.45);
+      color: #ff859b;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .btn-delete:hover {
+      background: var(--crimson);
+      color: #fff;
+    }
+
+    .empty-state,
+    .feedback-banner {
+      background: var(--surface);
       border: 1px solid var(--border);
-      background: rgba(10, 10, 14, 0.8);
-      color: white;
-      font-size: 0.95rem;
-      outline: none;
-      transition: border 0.2s;
-    }
-
-    input:focus, select:focus { border-color: var(--crimson); }
-
-    .admin-box {
-      padding: 14px;
-      border-radius: 12px;
-      background: rgba(220, 20, 60, 0.08);
-      border: 1px solid rgba(245, 197, 66, 0.28);
+      border-radius: 14px;
+      padding: 18px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
       margin-bottom: 16px;
     }
 
-    .admin-slot-note {
-      font-size: 0.78rem;
-      color: var(--gold);
-      margin-bottom: 10px;
-      line-height: 1.4;
+    .feedback-banner.error {
+      border-color: rgba(255, 107, 129, 0.45);
+      color: #ff6b81;
     }
 
-    .link-btn {
-      background: none;
-      border: none;
-      color: var(--gold);
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-decoration: underline;
-      cursor: pointer;
-      width: auto;
-      padding: 0;
-      margin-top: 4px;
-    }
-
-    .link-btn:hover {
-      box-shadow: none;
-      transform: none;
+    .post-title {
+      font-size: 1.15rem;
+      font-weight: 800;
       color: #fff;
+      margin-bottom: 6px;
     }
 
-    .pin-input {
-      letter-spacing: 8px;
-      font-size: 1.25rem;
-      text-align: center;
-      font-weight: 700;
-    }
-
-    button {
-      width: 100%;
-      padding: 13px;
-      border: none;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--crimson), var(--wine));
-      color: white;
-      font-weight: 700;
-      font-size: 1rem;
-      cursor: pointer;
-      margin-top: 8px;
-      transition: transform 0.15s, box-shadow 0.2s;
-    }
-
-    button:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 8px 20px rgba(220, 20, 60, 0.4);
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      font-size: 0.88rem;
-      padding: 10px;
-      margin-top: 10px;
-    }
-
-    .btn-secondary:hover {
-      box-shadow: none;
-      border-color: var(--gold);
-      color: var(--gold);
-    }
-
-    .status {
-      margin-top: 14px;
-      font-size: 0.85rem;
-      text-align: center;
-      min-height: 20px;
-    }
-    .error { color: #ff6b81; }
-    .success { color: #4ade80; }
-    .hidden { display: none; }
-
-    .input-with-eye {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .input-with-eye input {
-      width: 100%;
-      padding-right: 44px;
-      margin-top: 0;
-    }
-
-    .toggle-eye-btn {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: none;
-      color: rgba(255, 255, 255, 0.7);
-      cursor: pointer;
-      padding: 4px;
-      margin: 0;
-      width: auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 6px;
-    }
-
-    .toggle-eye-btn:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.08);
-      box-shadow: none;
-      transform: translateY(-50%);
-    }
-
-    .toggle-eye-btn svg {
-      width: 18px;
-      height: 18px;
-      pointer-events: none;
+    .post-content {
+      font-size: 0.95rem;
+      color: #d1d5db;
+      line-height: 1.55;
+      white-space: pre-wrap;
     }
   </style>
 </head>
-<body>
-  <div id="device-toast" class="device-toast hidden" role="status" aria-live="polite">
-    <div class="toast-header">
-      <span>Device Alert // SamsusPulse</span>
-      <button type="button" class="toast-close" id="close-toast-btn" aria-label="Dismiss alert">&times;</button>
-    </div>
-    <div class="toast-body" id="toast-message">6-digit login code delivered to this device:</div>
-    <div class="toast-pin" id="toast-pin-value">000000</div>
-  </div>
-
+<body style="display: none;">
   <div class="container">
-    <div class="brand-panel">
-      <span class="badge">Full-Stack Express Project // 1126</span>
-      <h1>SamsusPulse</h1>
-      <p class="description">
-        A live community board and announcement dashboard powered by Node.js and Express.js.
-        Sign in with your name and role using a 6-digit device alert PIN.
-      </p>
-      <div class="features">
-        <div><span class="dot"></span> Dynamic identity detection for Admin, Member, and Guest visitors</div>
-        <div><span class="dot"></span> Shared live community feed with author &amp; admin delete controls</div>
-        <div><span class="dot"></span> Isolated tab session so each user sees their own profile</div>
+    <header class="topbar">
+      <div class="brand-title">
+        Samsus<span class="pulse">Pulse</span> <span class="tag">// DASHBOARD</span>
       </div>
-    </div>
+      <div class="actions">
+        <a href="/publisher.html" class="btn-link btn-primary" id="publisher-link">+ Live Board Publisher</a>
+        <button type="button" class="btn-ghost" id="refresh-btn">Refresh</button>
+        <button type="button" class="btn-ghost" id="auth-action-btn">Sign Out</button>
+      </div>
+    </header>
 
-    <div class="auth-card">
-      <!-- Step 1: Request Device PIN -->
-      <form id="request-pin-form">
-        <div class="step-title">Device Alert Login</div>
-        <p class="step-sub">Enter your name and role to receive a 6-digit PIN on this device.</p>
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Active Visitor</div>
+        <div class="stat-value" id="member-name">Guest</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Access Role</div>
+        <div class="stat-value role-accent" id="member-role">Guest</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Live Board Posts</div>
+        <div class="stat-value" id="post-count">0</div>
+      </div>
+    </section>
 
-        <div class="form-group">
-          <label for="device">Device Name / Label</label>
-          <input
-            type="text"
-            id="device"
-            placeholder="e.g. Friend's Phone or Laptop"
-            value="This Device"
-          />
-        </div>
+    <section class="about-card">
+      <div class="about-header">
+        <div class="about-title">About SamsusPulse</div>
+        <div class="about-meta">Express.js Live Board</div>
+      </div>
+      <p class="about-text">
+        SamsusPulse is a live community board and announcement dashboard powered by a Node.js and
+        Express.js backend. Guests can browse posts, while verified Members and Admins can publish
+        announcements and manage their own or community posts according to role permissions.
+      </p>
+    </section>
 
-        <div class="form-group">
-          <label for="name">Your Display Name</label>
-          <input type="text" id="name" placeholder="Enter your name (leave blank for Guest)" />
-        </div>
-
-        <div class="form-group">
-          <label for="role">Role</label>
-          <select id="role">
-            <option value="Member" selected>Member</option>
-            <option value="Admin">Admin</option>
-            <option value="Guest">Guest</option>
-          </select>
-        </div>
-
-        <!-- Admin Invite + Personal Password Section -->
-        <div id="admin-auth-box" class="admin-box hidden">
-          <div class="admin-slot-note" id="admin-slot-note">
-            Checking Admin slots...
-          </div>
-
-          <div class="form-group" id="invite-code-group">
-            <label for="invite-code">Admin Invite Code (First-Time Admin Sign-Up)</label>
-            <div class="input-with-eye">
-              <input
-                type="password"
-                id="invite-code"
-                placeholder="Enter invite code to claim an Admin slot"
-              />
-              <button type="button" class="toggle-eye-btn" data-target="invite-code" aria-label="Show admin invite code">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="form-group" style="margin-bottom: 8px;">
-            <label for="admin-password" id="admin-password-label">Create Your Personal Admin Password</label>
-            <div class="input-with-eye">
-              <input
-                type="password"
-                id="admin-password"
-                placeholder="Minimum 6 characters"
-                autocomplete="current-password"
-              />
-              <button type="button" class="toggle-eye-btn" data-target="admin-password" aria-label="Show admin password">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <button type="button" class="link-btn" id="open-change-pw-btn">
-            Already an Admin? Change your password
-          </button>
-        </div>
-
-        <button type="submit" id="send-pin-btn">Send Device Alert PIN</button>
-        <div class="status" id="request-status"></div>
-      </form>
-
-      <!-- Change Admin Password Form -->
-      <form id="change-password-form" class="hidden">
-        <div class="step-title">Change Admin Password</div>
-        <p class="step-sub">Update the personal password for your registered Admin account.</p>
-
-        <div class="form-group">
-          <label for="cp-name">Admin Display Name</label>
-          <input type="text" id="cp-name" placeholder="Enter your registered Admin name" required />
-        </div>
-
-        <div class="form-group">
-          <label for="cp-current">Current Password</label>
-          <div class="input-with-eye">
-            <input type="password" id="cp-current" placeholder="Enter current password" required />
-            <button type="button" class="toggle-eye-btn" data-target="cp-current" aria-label="Show current password">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="cp-new">New Password (Min 6 Characters)</label>
-          <div class="input-with-eye">
-            <input type="password" id="cp-new" placeholder="Enter new password" minlength="6" required />
-            <button type="button" class="toggle-eye-btn" data-target="cp-new" aria-label="Show new password">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <button type="submit" id="cp-submit-btn">Save New Admin Password</button>
-        <button type="button" class="btn-secondary" id="cp-cancel-btn">Back to Login</button>
-        <div class="status" id="cp-status"></div>
-      </form>
-
-      <!-- Step 2: Verify Device PIN -->
-      <form id="verify-pin-form" class="hidden">
-        <div class="step-title">Enter 6-Digit Device PIN</div>
-        <p class="step-sub" id="pin-target-label">Enter the PIN shown in your device alert.</p>
-
-        <div class="form-group">
-          <label for="pin">One-Time Device PIN</label>
-          <div class="input-with-eye">
-            <input
-              type="password"
-              id="pin"
-              class="pin-input"
-              inputmode="numeric"
-              maxlength="6"
-              pattern="[0-9]{6}"
-              placeholder="000000"
-              required
-            />
-            <button type="button" class="toggle-eye-btn" data-target="pin" aria-label="Show 6-digit PIN">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <button type="submit" id="verify-pin-btn">Verify &amp; Access Dashboard</button>
-        <button type="button" class="btn-secondary" id="back-btn">Change Details / Resend PIN</button>
-        <div class="status" id="verify-status"></div>
-      </form>
-    </div>
+    <main>
+      <h2 class="section-heading">Live Community Feed</h2>
+      <div id="feedback-banner" class="feedback-banner error" style="display: none;"></div>
+      <div id="feed-list" class="feed-list"></div>
+    </main>
   </div>
 
   <script>
     localStorage.removeItem("samsuspulse_user");
     localStorage.removeItem("samsuspulse_token");
 
-    let activeRequestId = "";
-    let activeDevice = "This Device";
-    let adminCheckTimer = null;
+    function readSessionUser() {
+      const raw = sessionStorage.getItem("samsuspulse_user");
+      if (!raw) {
+        window.location.replace("/login.html");
+        return { name: "Guest", role: "Guest", isSignedIn: false };
+      }
 
-    const requestForm = document.getElementById("request-pin-form");
-    const verifyForm = document.getElementById("verify-pin-form");
-    const changePwForm = document.getElementById("change-password-form");
-    const roleSelect = document.getElementById("role");
-    const nameInput = document.getElementById("name");
-    const adminAuthBox = document.getElementById("admin-auth-box");
-    const adminSlotNote = document.getElementById("admin-slot-note");
-    const inviteCodeGroup = document.getElementById("invite-code-group");
-    const inviteCodeInput = document.getElementById("invite-code");
-    const adminPasswordLabel = document.getElementById("admin-password-label");
-    const adminPasswordInput = document.getElementById("admin-password");
-    const toastEl = document.getElementById("device-toast");
-    const toastMsgEl = document.getElementById("toast-message");
-    const toastPinEl = document.getElementById("toast-pin-value");
-
-    const EYE_OPEN_SVG = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-        <circle cx="12" cy="12" r="3"></circle>
-      </svg>
-    `;
-
-    const EYE_OFF_SVG = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
-        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
-        <line x1="1" y1="1" x2="23" y2="23"></line>
-      </svg>
-    `;
-
-    document.querySelectorAll(".toggle-eye-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const targetId = btn.getAttribute("data-target");
-        const input = document.getElementById(targetId);
-        if (!input) return;
-
-        const isHidden = input.type === "password";
-        input.type = isHidden ? "text" : "password";
-        btn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
-        btn.setAttribute("aria-label", isHidden ? "Hide value" : "Show value");
-      });
-    });
-
-    function showDeviceAlert(device, name, role, pin, minutes = 5) {
-      toastMsgEl.textContent = `Login PIN for ${name} (${role}) on ${device} (${minutes}m):`;
-      toastPinEl.textContent = pin;
-      toastEl.classList.remove("hidden");
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.name || !parsed.role) {
+          sessionStorage.removeItem("samsuspulse_user");
+          sessionStorage.removeItem("samsuspulse_token");
+          window.location.replace("/login.html");
+          return { name: "Guest", role: "Guest", isSignedIn: false };
+        }
+        const role = String(parsed.role).trim();
+        return {
+          name: String(parsed.name).trim(),
+          role,
+          isSignedIn: role.toLowerCase() !== "guest"
+        };
+      } catch {
+        sessionStorage.removeItem("samsuspulse_user");
+        sessionStorage.removeItem("samsuspulse_token");
+        window.location.replace("/login.html");
+        return { name: "Guest", role: "Guest", isSignedIn: false };
+      }
     }
 
-    async function refreshAdminStatus() {
-      if (roleSelect.value !== "Admin") return;
-      const typedName = nameInput.value.trim();
-      try {
-        const res = await fetch(`/api/auth/admin-status?name=${encodeURIComponent(typedName)}`);
-        const data = await res.json();
-        if (!res.ok) return;
+    let currentIdentity = readSessionUser();
 
-        if (data.isRegistered) {
-          adminSlotNote.textContent =
-            `Registered Admin detected (${data.registeredCount}/${data.maxAdmins} slots used). Enter your personal password.`;
-          inviteCodeGroup.classList.add("hidden");
-          inviteCodeInput.required = false;
-          adminPasswordLabel.textContent = "Your Personal Admin Password";
-        } else {
-          adminSlotNote.textContent =
-            `Admin Slots: ${data.registeredCount}/${data.maxAdmins} claimed (${data.slotsRemaining} remaining).`;
-          inviteCodeGroup.classList.remove("hidden");
-          inviteCodeInput.required = data.slotsRemaining > 0;
-          adminPasswordLabel.textContent = "Create Your Personal Admin Password";
-        }
+    function applyIdentityUI() {
+      document.getElementById("member-name").textContent = currentIdentity.name;
+      document.getElementById("member-role").textContent = currentIdentity.role;
+
+      const authBtn = document.getElementById("auth-action-btn");
+      const publisherLink = document.getElementById("publisher-link");
+
+      const hasSession = Boolean(sessionStorage.getItem("samsuspulse_user"));
+      if (hasSession) {
+        authBtn.textContent = "Sign Out";
+        authBtn.onclick = async () => {
+          const token = sessionStorage.getItem("samsuspulse_token");
+          try {
+            await fetch("/api/auth/logout", {
+              method: "POST",
+              headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
+          } catch {}
+          sessionStorage.removeItem("samsuspulse_user");
+          sessionStorage.removeItem("samsuspulse_token");
+          window.location.replace("/login.html");
+        };
+      }
+      if (!currentIdentity.isSignedIn) {
+        publisherLink.title = "Sign in as a Member or Admin to publish";
+      }
+    }
+
+    async function syncSessionFromServer() {
+      const token = sessionStorage.getItem("samsuspulse_token");
+      try {
+        const res = await fetch("/api/auth/me", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.authenticated || !data.user) {
+      sessionStorage.removeItem("samsuspulse_user");
+      sessionStorage.removeItem("samsuspulse_token");
+      window.location.replace("/login.html");
+      return;
+    }
+
+    const role = String(data.user.role || "Member").trim();
+    currentIdentity = {
+      name: String(data.user.name || "Member").trim(),
+      role,
+      isSignedIn: role.toLowerCase() !== "guest"
+    };
+    sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
+    applyIdentityUI();
       } catch {}
     }
 
-    function updateRoleUI() {
-      const role = roleSelect.value;
-      if (role === "Admin") {
-        adminAuthBox.classList.remove("hidden");
-        adminPasswordInput.required = true;
-        refreshAdminStatus();
-      } else {
-        adminAuthBox.classList.add("hidden");
-        adminPasswordInput.required = false;
-        inviteCodeInput.required = false;
-      }
-
-      if (role === "Guest" && !nameInput.value.trim()) {
-        nameInput.placeholder = "Guest (optional)";
-      } else {
-        nameInput.placeholder = "Enter your name";
-      }
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    roleSelect.addEventListener("change", updateRoleUI);
+    function canDelete(post) {
+      if (!currentIdentity.isSignedIn) return false;
+      const roleLower = String(currentIdentity.role || "").toLowerCase();
+      if (roleLower === "admin") return true;
+      const authorLower = String(post.author || "").trim().toLowerCase();
+      const meLower = String(currentIdentity.name || "").trim().toLowerCase();
+      return Boolean(authorLower && meLower && authorLower === meLower);
+    }
 
-    nameInput.addEventListener("input", () => {
-      if (roleSelect.value !== "Admin") return;
-      clearTimeout(adminCheckTimer);
-      adminCheckTimer = setTimeout(refreshAdminStatus, 250);
-    });
+    function showError(msg) {
+      const banner = document.getElementById("feedback-banner");
+      banner.textContent = msg;
+      banner.style.display = "block";
+    }
 
-    document.getElementById("close-toast-btn").addEventListener("click", () => {
-      toastEl.classList.add("hidden");
-    });
-
-    document.getElementById("open-change-pw-btn").addEventListener("click", () => {
-      document.getElementById("cp-name").value = nameInput.value.trim();
-      document.getElementById("cp-current").value = "";
-      document.getElementById("cp-new").value = "";
-      document.getElementById("cp-status").textContent = "";
-      requestForm.classList.add("hidden");
-      changePwForm.classList.remove("hidden");
-    });
-
-    document.getElementById("cp-cancel-btn").addEventListener("click", () => {
-      changePwForm.classList.add("hidden");
-      requestForm.classList.remove("hidden");
-    });
-
-    changePwForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById("cp-status");
-      const btn = document.getElementById("cp-submit-btn");
-      const name = document.getElementById("cp-name").value.trim();
-      const currentPassword = document.getElementById("cp-current").value;
-      const newPassword = document.getElementById("cp-new").value;
-
-      statusEl.className = "status";
-      statusEl.textContent = "Updating password...";
-      btn.disabled = true;
-
+    function clearError() {
+      const banner = document.getElementById("feedback-banner");
+      banner.textContent = "";
+      banner.style.display = "none";
+    }
+    async function handleDeletePost(postId) {
+      clearError();
+      const token = sessionStorage.getItem("samsuspulse_token");
       try {
-        const res = await fetch("/api/auth/change-admin-password", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, currentPassword, newPassword })
+        const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          }
         });
-        const data = await res.json();
-        if (!res.ok) {
-          statusEl.className = "status error";
-          statusEl.textContent = data.error || "Could not update password.";
-        } else {
-          statusEl.className = "status success";
-          statusEl.textContent = data.message;
-          nameInput.value = name;
-          setTimeout(() => {
-            changePwForm.classList.add("hidden");
-            requestForm.classList.remove("hidden");
-            updateRoleUI();
-          }, 1100);
+        const rawText = await res.text();
+        let data = {};
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+          data = { error: rawText.trim() || `Request failed (HTTP ${res.status})` };
         }
-      } catch {
-        statusEl.className = "status error";
-        statusEl.textContent = "Network error while updating password.";
-      } finally {
-        btn.disabled = false;
+        if (!res.ok) {
+          showError(data.error || `Could not delete post (HTTP ${res.status}).`);
+          return;
+        }
+        await loadPosts();
+      } catch (err) {
+        showError(`Network error while deleting post: ${err?.message || "Connection failed"}`);
       }
-    });
+    }
+    function renderPosts(posts) {
+      const feedList = document.getElementById("feed-list");
+      const postCountEl = document.getElementById("post-count");
+      const list = Array.isArray(posts) ? posts : [];
 
-    requestForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById("request-status");
-      const btn = document.getElementById("send-pin-btn");
-      const device = document.getElementById("device").value.trim() || "This Device";
-      const role = roleSelect.value;
-      const rawName = nameInput.value.trim();
-      const name = role === "Guest" && !rawName ? "Guest" : rawName;
+      postCountEl.textContent = String(list.length);
 
-      if (!name) {
-        statusEl.className = "status error";
-        statusEl.textContent = "Please enter your name or choose Guest.";
+      if (list.length === 0) {
+        feedList.innerHTML =
+          '<div class="empty-state">No board posts yet. Click <strong>+ Live Board Publisher</strong> to post the first update.</div>';
         return;
       }
 
-      statusEl.className = "status";
-      statusEl.textContent = "Sending device alert...";
-      btn.disabled = true;
+      feedList.innerHTML = list
+        .map((post) => {
+          const allowDelete = canDelete(post);
+          return `
+            <article class="post-card" data-post-id="${escapeHtml(post.id)}">
+              <div class="post-top">
+                <div class="post-author-row">
+                  <span class="post-author">${escapeHtml(post.author || "Member")}</span>
+                  <span class="role-badge">${escapeHtml(post.role || "Member")}</span>
+                </div>
+                <div class="post-right">
+                  <span class="post-time">${escapeHtml(post.timestamp || "")}</span>
+                  ${
+                    allowDelete
+                      ? `<button type="button" class="btn-delete" data-delete-id="${escapeHtml(post.id)}">Delete</button>`
+                      : ""
+                  }
+                </div>
+              </div>
+              <h3 class="post-title">${escapeHtml(post.title || "")}</h3>
+              <p class="post-content">${escapeHtml(post.content || "")}</p>
+            </article>
+          `;
+        })
+        .join("");
 
-      try {
-        const res = await fetch("/api/auth/request-pin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            device,
-            name,
-            role,
-            inviteCode: role === "Admin" ? inviteCodeInput.value.trim() : "",
-            adminPassword: role === "Admin" ? adminPasswordInput.value : ""
-          })
+      feedList.querySelectorAll("[data-delete-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-delete-id");
+          handleDeletePost(id);
         });
-        const data = await res.json();
+      });
+    }
 
-        if (!res.ok) {
-          statusEl.className = "status error";
-          statusEl.textContent = data.error || "Could not send device alert.";
-        } else {
-          activeRequestId = data.requestId || "";
-          activeDevice = device;
-          document.getElementById("pin-target-label").textContent =
-            `Enter the 6-digit PIN for ${name} (${role}) on ${device}.`;
-          if (data.deviceAlert?.pin) {
-            showDeviceAlert(
-              data.deviceAlert.device || device,
-              data.deviceAlert.name || name,
-              data.deviceAlert.role || role,
-              data.deviceAlert.pin,
-              data.deviceAlert.expiresInMinutes || 5
-            );
-          }
-          requestForm.classList.add("hidden");
-          verifyForm.classList.remove("hidden");
-          document.getElementById("pin").focus();
-          document.getElementById("verify-status").className = "status success";
-          document.getElementById("verify-status").textContent = data.message || "Device alert sent!";
-        }
-      } catch {
-        statusEl.className = "status error";
-        statusEl.textContent = "Network error. Make sure the Express server is running.";
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    verifyForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById("verify-status");
-      const btn = document.getElementById("verify-pin-btn");
-      const pin = document.getElementById("pin").value.trim();
-
-      statusEl.className = "status";
-      statusEl.textContent = "Verifying device PIN...";
-      btn.disabled = true;
-
+    async function loadPosts() {
+      clearError();
       try {
-        const res = await fetch("/api/auth/verify-pin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ requestId: activeRequestId, device: activeDevice, pin })
-        });
+        const res = await fetch("/api/posts");
         const data = await res.json();
-
         if (!res.ok) {
-          statusEl.className = "status error";
-          statusEl.textContent = data.error || "PIN verification failed.";
-        } else {
-          statusEl.className = "status success";
-          statusEl.textContent = (data.message || "Verified!") + " Redirecting...";
-          toastEl.classList.add("hidden");
-          sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
-          if (data.token) {
-            sessionStorage.setItem("samsuspulse_token", data.token);
-          }
-          setTimeout(() => {
-            window.location.replace("/index.html");
-          }, 400);
+          showError(data.error || "Failed to load posts.");
+          return;
         }
+        renderPosts(data.posts);
       } catch {
-        statusEl.className = "status error";
-        statusEl.textContent = "Network error while verifying PIN.";
-      } finally {
-        btn.disabled = false;
+        showError("Unable to reach the SamsusPulse server.");
       }
-    });
+    }
 
-    document.getElementById("back-btn").addEventListener("click", () => {
-      activeRequestId = "";
-      verifyForm.classList.add("hidden");
-      requestForm.classList.remove("hidden");
-      document.getElementById("pin").value = "";
-      document.getElementById("verify-status").textContent = "";
-      document.getElementById("request-status").textContent = "";
-    });
+    applyIdentityUI();
+    document.getElementById("refresh-btn").addEventListener("click", loadPosts);
 
-    updateRoleUI();
+    (async () => {
+      await syncSessionFromServer();
+      document.body.style.display = "";
+      await loadPosts();
+    })();
   </script>
 </body>
 </html>
