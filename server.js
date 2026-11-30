@@ -14,7 +14,13 @@ const PORT = process.env.PORT || 3000;
 const PIN_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const MAX_ADMINS = Math.min(5, Math.max(3, Number(process.env.MAX_ADMINS || 5)));
-const ADMIN_INVITE_CODE = String(process.env.ADMIN_INVITE_CODE || "SamsusInvite2026").trim();
+const ADMIN_INVITE_CODES = String(
+  process.env.ADMIN_INVITE_CODE ||
+    "SamsusPulseInvite2026,SamsusAdmin2,SamsusAdmin3,SamsusAdmin4,SamsusAdmin5"
+)
+  .split(",")
+  .map((code) => code.trim())
+  .filter(Boolean);
 
 const ALLOWED_ROLES = new Set(["Admin", "Member", "Guest"]);
 
@@ -223,14 +229,14 @@ app.post("/api/auth/request-pin", async (req, res) => {
       }
       pendingAdminPasswordHash = existingAdmin.passwordHash;
     } else {
-      // First-time Admin sign-up: check 5-Admin cap + one-time invite code
+      // First-Time Admin sign-up: check 5 Admin cap + one-time invite code from configured list
       if (admins.length >= MAX_ADMINS) {
         return res.status(403).json({
           error: `Admin limit reached (${MAX_ADMINS} admins maximum). Please sign in as Member or Guest.`
         });
       }
 
-      if (!inviteCode || inviteCode !== ADMIN_INVITE_CODE) {
+      if (!inviteCode || !ADMIN_INVITE_CODES.includes(inviteCode)) {
         return res.status(403).json({
           error: "Invalid Admin Invite Code for new Admin sign-up."
         });
@@ -239,7 +245,7 @@ app.post("/api/auth/request-pin", async (req, res) => {
       const codeHash = hashPassword(inviteCode);
       if (data.usedInviteCodes.includes(codeHash)) {
         return res.status(403).json({
-          error: "This Admin Invite Code has already been used."
+          error: "This Admin Invite Code has already been used. Use an unused code."
         });
       }
 
