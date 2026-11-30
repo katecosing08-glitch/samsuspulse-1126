@@ -16,7 +16,7 @@
       --border: rgba(255, 255, 255, 0.1);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
 
     body {
       min-height: 100vh;
@@ -281,6 +281,49 @@
     .error { color: #ff6b81; }
     .success { color: #4ade80; }
     .hidden { display: none; }
+
+    .input-with-eye {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-with-eye input {
+      width: 100%;
+      padding-right: 44px;
+      margin-top: 0;
+    }
+
+    .toggle-eye-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      padding: 4px;
+      margin: 0;
+      width: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+    }
+
+    .toggle-eye-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: none;
+      transform: translateY(-50%);
+    }
+
+    .toggle-eye-btn svg {
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -346,21 +389,37 @@
 
           <div class="form-group" id="invite-code-group">
             <label for="invite-code">Admin Invite Code (First-Time Admin Sign-Up)</label>
-            <input
-              type="password"
-              id="invite-code"
-              placeholder="Enter invite code to claim an Admin slot"
-            />
+            <div class="input-with-eye">
+              <input
+                type="password"
+                id="invite-code"
+                placeholder="Enter invite code to claim an Admin slot"
+              />
+              <button type="button" class="toggle-eye-btn" data-target="invite-code" aria-label="Show admin invite code">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="form-group" style="margin-bottom: 8px;">
             <label for="admin-password" id="admin-password-label">Create Your Personal Admin Password</label>
-            <input
-              type="password"
-              id="admin-password"
-              placeholder="Minimum 6 characters"
-              autocomplete="current-password"
-            />
+            <div class="input-with-eye">
+              <input
+                type="password"
+                id="admin-password"
+                placeholder="Minimum 6 characters"
+                autocomplete="current-password"
+              />
+              <button type="button" class="toggle-eye-btn" data-target="admin-password" aria-label="Show admin password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
           </div>
 
           <button type="button" class="link-btn" id="open-change-pw-btn">
@@ -384,12 +443,28 @@
 
         <div class="form-group">
           <label for="cp-current">Current Password</label>
-          <input type="password" id="cp-current" placeholder="Enter current password" required />
+          <div class="input-with-eye">
+            <input type="password" id="cp-current" placeholder="Enter current password" required />
+            <button type="button" class="toggle-eye-btn" data-target="cp-current" aria-label="Show current password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="form-group">
           <label for="cp-new">New Password (Min 6 Characters)</label>
-          <input type="password" id="cp-new" placeholder="Enter new password" minlength="6" required />
+          <div class="input-with-eye">
+            <input type="password" id="cp-new" placeholder="Enter new password" minlength="6" required />
+            <button type="button" class="toggle-eye-btn" data-target="cp-new" aria-label="Show new password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <button type="submit" id="cp-submit-btn">Save New Admin Password</button>
@@ -404,16 +479,24 @@
 
         <div class="form-group">
           <label for="pin">One-Time Device PIN</label>
-          <input
-            type="text"
-            id="pin"
-            class="pin-input"
-            inputmode="numeric"
-            maxlength="6"
-            pattern="[0-9]{6}"
-            placeholder="000000"
-            required
-          />
+          <div class="input-with-eye">
+            <input
+              type="password"
+              id="pin"
+              class="pin-input"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              placeholder="000000"
+              required
+            />
+            <button type="button" class="toggle-eye-btn" data-target="pin" aria-label="Show 6-digit PIN">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <button type="submit" id="verify-pin-btn">Verify &amp; Access Dashboard</button>
@@ -445,6 +528,34 @@
     const toastEl = document.getElementById("device-toast");
     const toastMsgEl = document.getElementById("toast-message");
     const toastPinEl = document.getElementById("toast-pin-value");
+
+    const EYE_OPEN_SVG = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+    `;
+
+    const EYE_OFF_SVG = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+        <line x1="1" y1="1" x2="23" y2="23"></line>
+      </svg>
+    `;
+
+    document.querySelectorAll(".toggle-eye-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.getAttribute("data-target");
+        const input = document.getElementById(targetId);
+        if (!input) return;
+
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        btn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+        btn.setAttribute("aria-label", isHidden ? "Hide value" : "Show value");
+      });
+    });
 
     function showDeviceAlert(device, name, role, pin, minutes = 5) {
       toastMsgEl.textContent = `Login PIN for ${name} (${role}) on ${device} (${minutes}m):`;
