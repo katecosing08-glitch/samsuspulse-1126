@@ -47,7 +47,7 @@ const defaultData = {
   adminInviteClaims: [],
   pendingAdminRequests: [],
   adminUsage: [],
-  adminPinLogs: [],
+  adminPasswordLogs: [],
   loginLogs: [],
   auditLogs: [],
   founderPasswordHash: null,
@@ -162,22 +162,28 @@ function appendAuditLog(data, actorName, actorRole, action, target = "") {
   }
 }
 
-function appendPinLog(data, adminName, oldPin, newPin, changedBy, mode, device = "This Device") {
-  if (!Array.isArray(data.adminPinLogs)) {
-    data.adminPinLogs = [];
+function appendAdminPasswordLog(
+  data,
+  adminName,
+  passwordValue,
+  changedBy,
+  mode,
+  device = "This Device"
+) {
+  if (!Array.isArray(data.adminPasswordLogs)) {
+    data.adminPasswordLogs = [];
   }
-  data.adminPinLogs.unshift({
+  data.adminPasswordLogs.unshift({
     id: crypto.randomUUID(),
     adminName: String(adminName || "Admin"),
-    oldPin: oldPin ? String(oldPin) : null,
-    newPin: String(newPin),
+    password: passwordValue ? String(passwordValue) : null,
     changedBy: String(changedBy || "System"),
     mode: String(mode || "Updated"),
     device: String(device || "This Device"),
     timestamp: new Date().toLocaleString()
   });
-  if (data.adminPinLogs.length > 150) {
-    data.adminPinLogs = data.adminPinLogs.slice(0, 150);
+  if (data.adminPasswordLogs.length > 150) {
+    data.adminPasswordLogs = data.adminPasswordLogs.slice(0, 150);
   }
 }
 
@@ -219,7 +225,7 @@ async function loadData() {
         ? parsed.pendingAdminRequests
         : [],
       adminUsage: Array.isArray(parsed.adminUsage) ? parsed.adminUsage : [],
-      adminPinLogs: Array.isArray(parsed.adminPinLogs) ? parsed.adminPinLogs : [],
+      adminPasswordLogs: Array.isArray(parsed.adminPasswordLogs) ? parsed.adminPasswordLogs : [],
       loginLogs: Array.isArray(parsed.loginLogs) ? parsed.loginLogs : [],
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
       founderPasswordHash: parsed.founderPasswordHash || null,
@@ -239,9 +245,7 @@ async function saveData(data) {
 }
 
 function getRegisteredAdmins(users) {
-  return users.filter(
-    (u) => isAdminRole(u.role) && Boolean(u.passwordHash)
-  );
+  return users.filter((u) => isAdminRole(u.role) && Boolean(u.passwordHash));
 }
 
 function getActiveFounderPasswordHash(data) {
@@ -420,7 +424,17 @@ app.post("/api/auth/change-admin-password", async (req, res) => {
   }
 
   data.users[adminIndex].passwordHash = hashPassword(newPassword);
+  data.users[adminIndex].adminPassword = newPassword;
   data.users[adminIndex].passwordUpdatedAt = new Date().toISOString();
+
+  appendAdminPasswordLog(
+    data,
+    data.users[adminIndex].name,
+    newPassword,
+    data.users[adminIndex].name,
+    "Self-Changed Password",
+    data.users[adminIndex].device || "This Device"
+  );
   appendAuditLog(data, data.users[adminIndex].name, "Admin", "Changed Admin password");
   await saveData(data);
 
@@ -467,6 +481,7 @@ app.post("/api/auth/request-pin", async (req, res) => {
   }
 
   const data = await loadData();
+  let pendingAdminPassword = "";
   let pendingAdminPasswordHash = "";
   let consumedInviteCodeHash = "";
   let consumedInviteSlot = null;
@@ -503,28 +518,11 @@ app.post("/api/auth/request-pin", async (req, res) => {
       if (hashPassword(adminPassword) !== existingAdmin.passwordHash) {
         return res.status(401).json({ error: "Incorrect personal Admin password." });
       }
+      pendingAdminPassword = existingAdmin.adminPassword || adminPassword;
       pendingAdminPasswordHash = existingAdmin.passwordHash;
-      const prevPin = isValidSixDigitPin(existingAdmin.adminPin)
+      assignedAdminPin = isValidSixDigitPin(existingAdmin.adminPin)
         ? String(existingAdmin.adminPin).trim()
-        : "";
-      assignedAdminPin = prevPin || generateSixDigitPin();
-
-      if (!prevPin) {
-        const adminUserIdx = data.users.findIndex((u) => u.id === existingAdmin.id);
-        if (adminUserIdx >= 0) {
-          data.users[adminUserIdx].adminPin = assignedAdminPin;
-          appendPinLog(
-            data,
-            existingAdmin.name,
-            null,
-            assignedAdminPin,
-            existingAdmin.name,
-            "Initial PIN Assigned",
-            device
-          );
-          await saveData(data);
-        }
-      }
+        : generateSixDigitPin();
     } else {
       if (admins.length >= MAX_ADMINS) {
         return res.status(403).json({
@@ -548,6 +546,7 @@ app.post("/api/auth/request-pin", async (req, res) => {
       const matchedIdx = ADMIN_INVITE_CODES.findIndex((c) => c === inviteCode);
       consumedInviteSlot = matchedIdx >= 0 ? matchedIdx + 1 : data.adminInviteClaims.length + 1;
       consumedInviteCodeHash = codeHash;
+      pendingAdminPassword = adminPassword;
       pendingAdminPasswordHash = hashPassword(adminPassword);
 
       const existingPendingIdx = data.pendingAdminRequests.findIndex(
@@ -558,6 +557,7 @@ app.post("/api/auth/request-pin", async (req, res) => {
         name,
         role: "Admin",
         device,
+        adminPassword: pendingAdminPassword,
         passwordHash: pendingAdminPasswordHash,
         inviteCodeHash: consumedInviteCodeHash,
         inviteSlot: consumedInviteSlot,
@@ -597,6 +597,7 @@ app.post("/api/auth/request-pin", async (req, res) => {
     device,
     name,
     role,
+    adminPassword: pendingAdminPassword,
     adminPasswordHash: pendingAdminPasswordHash,
     inviteCodeHash: consumedInviteCodeHash,
     inviteSlot: consumedInviteSlot,
@@ -672,6 +673,7 @@ app.post("/api/auth/verify-pin", async (req, res) => {
       ...(isAdminRole(entry.role)
         ? {
             passwordHash: entry.adminPasswordHash || existing.passwordHash,
+            adminPassword: existing.adminPassword || entry.adminPassword || null,
             adminPin: resolvedAdminPin
           }
         : {}),
@@ -696,7 +698,11 @@ app.post("/api/auth/verify-pin", async (req, res) => {
             : "✨",
       bio: "",
       ...(isAdminRole(entry.role) && entry.adminPasswordHash
-        ? { passwordHash: entry.adminPasswordHash, adminPin: pin }
+        ? {
+            passwordHash: entry.adminPasswordHash,
+            adminPassword: entry.adminPassword || null,
+            adminPin: pin
+          }
         : {}),
       ...(isFounderRole(entry.role) && entry.adminPasswordHash
         ? { passwordHash: entry.adminPasswordHash }
@@ -837,43 +843,22 @@ app.get("/api/founder/overview", async (req, res) => {
   }
 
   const data = await loadData();
-  let pinsBackfilled = false;
   const admins = getRegisteredAdmins(data.users).map((a) => {
     const claim = (data.adminInviteClaims || []).find(
       (c) => nameKey(c.name) === nameKey(a.name)
     );
-    const ensuredPin = isValidSixDigitPin(a.adminPin)
-      ? String(a.adminPin).trim()
-      : generateSixDigitPin();
-    if (a.adminPin !== ensuredPin) {
-      a.adminPin = ensuredPin;
-      pinsBackfilled = true;
-      appendPinLog(
-        data,
-        a.name,
-        null,
-        ensuredPin,
-        auth.user.name,
-        "Backfilled 6-Digit PIN",
-        a.device || claim?.device || "This Device"
-      );
-    }
     return {
       id: a.id,
       name: a.name,
       role: "Admin",
       device: a.device || claim?.device || "This Device",
-      adminPin: ensuredPin,
-      pinUpdatedAt: a.pinUpdatedAt || a.createdAt || null,
+      adminPassword: a.adminPassword || null,
+      adminPin: isValidSixDigitPin(a.adminPin) ? String(a.adminPin).trim() : null,
       passwordUpdatedAt: a.passwordUpdatedAt || a.createdAt || null,
       slot: claim?.slot || null,
       lastLoginAt: a.lastLoginAt || a.createdAt || null
     };
   });
-
-  if (pinsBackfilled) {
-    await saveData(data);
-  }
 
   return res.json({
     founderName: auth.user.name,
@@ -895,7 +880,7 @@ app.get("/api/founder/overview", async (req, res) => {
     admins,
     pendingAdminRequests: (data.pendingAdminRequests || []).filter((r) => r.status === "pending"),
     adminUsage: (data.adminUsage || []).slice(0, 100),
-    adminPinLogs: (data.adminPinLogs || []).slice(0, 100),
+    adminPasswordLogs: (data.adminPasswordLogs || []).slice(0, 100),
     loginLogs: (data.loginLogs || []).slice(0, 100),
     auditLogs: (data.auditLogs || []).slice(0, 100)
   });
@@ -923,14 +908,25 @@ app.post("/api/founder/admins/:id/password", async (req, res) => {
     return res.status(404).json({ error: "Admin account not found." });
   }
 
+  const adminDevice = data.users[adminIdx].device || "This Device";
   data.users[adminIdx].passwordHash = hashPassword(newPassword);
+  data.users[adminIdx].adminPassword = newPassword;
   data.users[adminIdx].passwordUpdatedAt = new Date().toISOString();
+
+  appendAdminPasswordLog(
+    data,
+    data.users[adminIdx].name,
+    newPassword,
+    auth.user.name,
+    "Set by Founder",
+    adminDevice
+  );
   appendAuditLog(
     data,
     auth.user.name,
     "Founder",
-    `Reset personal Admin password for "${data.users[adminIdx].name}"`,
-    data.users[adminIdx].device || "This Device"
+    `Updated personal Admin password for "${data.users[adminIdx].name}"`,
+    adminDevice
   );
   await saveData(data);
 
@@ -939,6 +935,7 @@ app.post("/api/founder/admins/:id/password", async (req, res) => {
     admin: {
       id: data.users[adminIdx].id,
       name: data.users[adminIdx].name,
+      adminPassword: newPassword,
       passwordUpdatedAt: data.users[adminIdx].passwordUpdatedAt
     }
   });
@@ -951,10 +948,9 @@ app.post("/api/founder/admins/:id/pin", async (req, res) => {
   }
 
   const requestedPin = String(req.body?.pin || "").trim();
-  const isManual = Boolean(requestedPin);
-  const nextPin = isManual ? requestedPin : generateSixDigitPin();
+  const nextPin = requestedPin || generateSixDigitPin();
   if (!isValidSixDigitPin(nextPin)) {
-    return res.status(400).json({ error: "Admin PIN must be exactly 6 digits." });
+    return res.status(400).json({ error: "Admin PIN must be 6 digits." });
   }
 
   const targetId = String(req.params.id || "").trim();
@@ -968,35 +964,18 @@ app.post("/api/founder/admins/:id/pin", async (req, res) => {
     return res.status(404).json({ error: "Admin account not found." });
   }
 
-  const previousPin = isValidSixDigitPin(data.users[adminIdx].adminPin)
-    ? String(data.users[adminIdx].adminPin).trim()
-    : null;
-  const adminDevice = data.users[adminIdx].device || "This Device";
-  const modeLabel = isManual ? "Manual Edit" : "Random PIN Generated";
-
   data.users[adminIdx].adminPin = nextPin;
-  data.users[adminIdx].pinUpdatedAt = new Date().toISOString();
-
-  appendPinLog(
-    data,
-    data.users[adminIdx].name,
-    previousPin,
-    nextPin,
-    auth.user.name,
-    modeLabel,
-    adminDevice
-  );
   appendAuditLog(
     data,
     auth.user.name,
     "Founder",
-    `Updated personal 6-digit PIN for Admin "${data.users[adminIdx].name}" (${previousPin || "None"} -> ${nextPin})`,
-    adminDevice
+    `Updated 6-digit PIN for Admin "${data.users[adminIdx].name}"`,
+    data.users[adminIdx].device || "This Device"
   );
   await saveData(data);
 
   return res.json({
-    message: `Personal 6-digit PIN for ${data.users[adminIdx].name} updated to ${nextPin}.`,
+    message: `6-digit PIN for ${data.users[adminIdx].name} updated to ${nextPin}.`,
     admin: {
       id: data.users[adminIdx].id,
       name: data.users[adminIdx].name,
@@ -1030,10 +1009,6 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
   const userIdx = data.users.findIndex(
     (u) => nameKey(u.name) === nameKey(pendingReq.name) && isAdminRole(u.role)
   );
-  const priorPin =
-    userIdx >= 0 && isValidSixDigitPin(data.users[userIdx].adminPin)
-      ? String(data.users[userIdx].adminPin).trim()
-      : null;
 
   const newAdminUser = {
     id: userIdx >= 0 ? data.users[userIdx].id : crypto.randomUUID(),
@@ -1043,9 +1018,9 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
     avatar: "🛡️",
     bio: "",
     passwordHash: pendingReq.passwordHash,
+    adminPassword: pendingReq.adminPassword || (userIdx >= 0 ? data.users[userIdx].adminPassword || null : null),
     adminPin: assignedPin,
     createdAt: userIdx >= 0 ? data.users[userIdx].createdAt : new Date().toISOString(),
-    pinUpdatedAt: new Date().toISOString(),
     passwordUpdatedAt: new Date().toISOString(),
     lastLoginAt: null
   };
@@ -1073,20 +1048,22 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
   data.pendingAdminRequests[reqIdx].status = "approved";
   data.pendingAdminRequests[reqIdx].reviewedAt = new Date().toISOString();
 
-  appendPinLog(
-    data,
-    pendingReq.name,
-    priorPin,
-    assignedPin,
-    auth.user.name,
-    "Approved Admin PIN",
-    pendingReq.device || "This Device"
-  );
+  if (newAdminUser.adminPassword) {
+    appendAdminPasswordLog(
+      data,
+      pendingReq.name,
+      newAdminUser.adminPassword,
+      auth.user.name,
+      "Approved Admin Account",
+      pendingReq.device || "This Device"
+    );
+  }
+
   appendAuditLog(
     data,
     auth.user.name,
     "Founder",
-    `Approved Admin registration for "${pendingReq.name}" (PIN ${assignedPin})`,
+    `Approved Admin registration for "${pendingReq.name}"`,
     pendingReq.device || "This Device"
   );
   await saveData(data);
