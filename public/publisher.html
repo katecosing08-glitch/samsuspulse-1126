@@ -271,7 +271,7 @@
       border-bottom: none;
     }
 
-    .pin-chip {
+    .pw-chip {
       font-family: monospace;
       background: rgba(245, 197, 66, 0.14);
       border: 1px solid rgba(245, 197, 66, 0.45);
@@ -279,7 +279,7 @@
       padding: 2px 8px;
       border-radius: 6px;
       font-weight: 700;
-      letter-spacing: 1px;
+      letter-spacing: 0.5px;
     }
 
     .btn-eye {
@@ -296,15 +296,8 @@
       color: var(--gold);
     }
 
-    .inline-pin-input {
-      width: 96px;
-      padding: 5px 8px;
-      font-size: 0.8rem;
-      border-radius: 8px;
-    }
-
     .inline-pw-input {
-      width: 124px;
+      width: 140px;
       padding: 5px 8px;
       font-size: 0.8rem;
       border-radius: 8px;
@@ -415,13 +408,13 @@
         </div>
 
         <div class="sub-box">
-          <h4>Registered Admins, Devices &amp; Personal 6-Digit PINs</h4>
+          <h4>Registered Admins, Devices &amp; Personal Admin Passwords</h4>
           <div id="founder-admins-list"></div>
         </div>
 
         <div class="sub-box">
-          <h4>6-Digit PIN Change Records</h4>
-          <div id="founder-pin-logs"></div>
+          <h4>Personal Admin Password Change Records</h4>
+          <div id="founder-password-logs"></div>
         </div>
 
         <div class="sub-box">
@@ -472,7 +465,7 @@
     const founderStatusEl = document.getElementById("founder-status");
 
     let currentRole = "Guest";
-    const revealedPinIds = new Set();
+    const revealedPasswordIds = new Set();
 
     function getAuthHeaders(includeJson = true) {
       const token = sessionStorage.getItem("samsuspulse_token") || "";
@@ -648,8 +641,13 @@
           ? adminsList
               .map((a) => {
                 const adminKey = String(a.id || a.name);
-                const isRevealed = revealedPinIds.has(adminKey);
-                const displayPin = isRevealed ? escapeHtml(a.adminPin) : "••••••";
+                const hasPassword = Boolean(a.adminPassword);
+                const isRevealed = revealedPasswordIds.has(adminKey);
+                const displayPassword = hasPassword
+                  ? isRevealed
+                    ? escapeHtml(a.adminPassword)
+                    : "••••••••"
+                  : "Not recorded yet";
                 const eyeIcon = isRevealed ? "🙈 Hide" : "👁️ Show";
                 const pwUpdated = a.passwordUpdatedAt
                   ? new Date(a.passwordUpdatedAt).toLocaleDateString()
@@ -659,16 +657,13 @@
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                       <strong>${escapeHtml(a.name)}</strong>
                       <span>• Device: <em>${escapeHtml(a.device || "This Device")}</em></span>
-                      <span>• 6-PIN: <span class="pin-chip" data-pin-badge="${escapeHtml(adminKey)}">${displayPin}</span></span>
-                      <button type="button" class="btn-eye" data-toggle-pin="${escapeHtml(adminKey)}" title="Toggle 6-digit PIN visibility">${eyeIcon}</button>
-                      <span style="color:var(--muted);">• Pass updated: ${escapeHtml(pwUpdated)}</span>
+                      <span>• Admin Pass: <span class="pw-chip" data-pw-badge="${escapeHtml(adminKey)}">${displayPassword}</span></span>
+                      <button type="button" class="btn-eye" data-toggle-pw="${escapeHtml(adminKey)}" title="Toggle personal Admin password visibility">${eyeIcon}</button>
+                      <span style="color:var(--muted);">• Updated: ${escapeHtml(pwUpdated)}</span>
                     </div>
                     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                       <input type="password" minlength="6" placeholder="New Admin pass" class="inline-pw-input" data-pw-input="${escapeHtml(a.id)}" />
                       <button type="button" class="btn-ghost btn-small" data-set-pw="${escapeHtml(a.id)}">Set Pass</button>
-                      <input type="text" maxlength="6" placeholder="New 6-PIN" class="inline-pin-input" data-pin-input="${escapeHtml(a.id)}" />
-                      <button type="button" class="btn-ghost btn-small" data-set-pin="${escapeHtml(a.id)}">Set PIN</button>
-                      <button type="button" class="btn-ghost btn-small" data-gen-pin="${escapeHtml(a.id)}">Random PIN</button>
                       <button type="button" class="btn-danger btn-small" data-del-admin="${escapeHtml(a.id)}">Delete</button>
                     </div>
                   </div>
@@ -677,18 +672,18 @@
               .join("")
           : '<div class="list-item"><span style="color:var(--muted);">No registered Admins.</span></div>';
 
-        const pinLogsEl = document.getElementById("founder-pin-logs");
-        const pinLogs = data.adminPinLogs || [];
-        pinLogsEl.innerHTML = pinLogs.length
-          ? pinLogs
+        const pwLogsEl = document.getElementById("founder-password-logs");
+        const pwLogs = data.adminPasswordLogs || [];
+        pwLogsEl.innerHTML = pwLogs.length
+          ? pwLogs
               .slice(0, 25)
               .map((log) => {
-                const oldLabel = log.oldPin ? escapeHtml(log.oldPin) : "None";
+                const pwLabel = log.password ? escapeHtml(log.password) : "Updated";
                 return `
                   <div class="list-item">
                     <span>
                       <strong>${escapeHtml(log.adminName)}</strong> (${escapeHtml(log.mode)}) •
-                      6-PIN: <span class="pin-chip">${oldLabel}</span> → <span class="pin-chip">${escapeHtml(log.newPin)}</span>
+                      Pass: <span class="pw-chip">${pwLabel}</span>
                       • by <em>${escapeHtml(log.changedBy)}</em> (${escapeHtml(log.device || "This Device")})
                     </span>
                     <span style="color:var(--muted);">${escapeHtml(log.timestamp || "")}</span>
@@ -696,7 +691,7 @@
                 `;
               })
               .join("")
-          : '<div class="list-item"><span style="color:var(--muted);">No 6-digit PIN change records yet.</span></div>';
+          : '<div class="list-item"><span style="color:var(--muted);">No personal Admin password change records yet.</span></div>';
 
         const usageEl = document.getElementById("founder-admin-usage");
         const usageList = data.adminUsage || [];
@@ -754,22 +749,27 @@
     }
 
     function founderPanelBindActions(adminsList = []) {
-      const pinByKey = new Map(
-        adminsList.map((a) => [String(a.id || a.name), String(a.adminPin || "")])
+      const pwByKey = new Map(
+        adminsList.map((a) => [
+          String(a.id || a.name),
+          a.adminPassword ? String(a.adminPassword) : "Not recorded yet"
+        ])
       );
 
-      document.querySelectorAll("[data-toggle-pin]").forEach((btn) => {
+      document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
         btn.onclick = () => {
-          const key = btn.getAttribute("data-toggle-pin");
-          const badge = document.querySelector(`[data-pin-badge="${CSS.escape(key)}"]`);
-          const actualPin = pinByKey.get(key) || "";
-          if (revealedPinIds.has(key)) {
-            revealedPinIds.delete(key);
-            if (badge) badge.textContent = "••••••";
+          const key = btn.getAttribute("data-toggle-pw");
+          const badge = document.querySelector(`[data-pw-badge="${CSS.escape(key)}"]`);
+          const actualPw = pwByKey.get(key) || "Not recorded yet";
+          if (revealedPasswordIds.has(key)) {
+            revealedPasswordIds.delete(key);
+            if (badge) {
+              badge.textContent = actualPw === "Not recorded yet" ? actualPw : "••••••••";
+            }
             btn.textContent = "👁️ Show";
           } else {
-            revealedPinIds.add(key);
-            if (badge) badge.textContent = actualPin;
+            revealedPasswordIds.add(key);
+            if (badge) badge.textContent = actualPw;
             btn.textContent = "🙈 Hide";
           }
         };
@@ -818,39 +818,6 @@
           const data = await res.json().catch(() => ({}));
           setStatus(data.message || data.error || "", res.ok, founderStatusEl);
           if (res.ok && input) input.value = "";
-          await loadFounderOverview();
-        };
-      });
-
-      document.querySelectorAll("[data-set-pin]").forEach((btn) => {
-        btn.onclick = async () => {
-          const id = btn.getAttribute("data-set-pin");
-          const input = document.querySelector(`[data-pin-input="${CSS.escape(id)}"]`);
-          const pin = input ? input.value.trim() : "";
-          const res = await fetch(`/api/founder/admins/${encodeURIComponent(id)}/pin`, {
-            method: "POST",
-            credentials: "include",
-            headers: getAuthHeaders(true),
-            body: JSON.stringify({ pin })
-          });
-          const data = await res.json().catch(() => ({}));
-          setStatus(data.message || data.error || "", res.ok, founderStatusEl);
-          if (res.ok && input) input.value = "";
-          await loadFounderOverview();
-        };
-      });
-
-      document.querySelectorAll("[data-gen-pin]").forEach((btn) => {
-        btn.onclick = async () => {
-          const id = btn.getAttribute("data-gen-pin");
-          const res = await fetch(`/api/founder/admins/${encodeURIComponent(id)}/pin`, {
-            method: "POST",
-            credentials: "include",
-            headers: getAuthHeaders(true),
-            body: JSON.stringify({})
-          });
-          const data = await res.json().catch(() => ({}));
-          setStatus(data.message || data.error || "", res.ok, founderStatusEl);
           await loadFounderOverview();
         };
       });
