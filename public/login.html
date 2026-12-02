@@ -209,16 +209,16 @@
       text-decoration: none;
     }
 
-    /* Device PIN Pop-Up Modal */
+    /* Device PIN Pop-Up at Top Center */
     .pin-popup-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
       display: none;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      padding: 18px;
+      padding: 24px 16px;
       z-index: 999;
     }
 
@@ -230,10 +230,10 @@
       width: 100%;
       max-width: 390px;
       background: #17171e;
-      border: 1px solid rgba(245, 197, 66, 0.45);
+      border: 1px solid rgba(245, 197, 66, 0.5);
       border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.7);
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
       text-align: center;
     }
 
@@ -248,31 +248,31 @@
       border: 1px solid rgba(245, 197, 66, 0.35);
       padding: 4px 10px;
       border-radius: 999px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .pin-popup h2 {
-      font-size: 1.15rem;
-      margin-bottom: 6px;
+      font-size: 1.1rem;
+      margin-bottom: 4px;
     }
 
     .pin-popup p {
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       color: var(--muted);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .pin-popup-code {
       font-family: monospace;
-      font-size: 1.65rem;
+      font-size: 1.55rem;
       font-weight: 800;
       letter-spacing: 6px;
       color: var(--gold);
       background: rgba(10, 10, 14, 0.9);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
     }
   </style>
 </head>
@@ -320,7 +320,7 @@
       <button type="submit" class="primary" id="request-pin-btn">Send 6-Digit PIN</button>
     </form>
 
-    <div class="pin-box" id="pin-verify-box" style="display: none;">
+    <form class="pin-box" id="pin-verify-box" style="display: none;">
       <div class="pin-header">
         <label style="margin-bottom: 0;">6-Digit PIN</label>
         <button type="button" class="pw-toggle" id="toggle-pin-eye-btn" style="padding: 5px 10px; font-size: 0.78rem;">👁️ Show</button>
@@ -335,9 +335,9 @@
         <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-pin-idx="5" autocomplete="one-time-code" />
       </div>
 
-      <button type="button" class="primary" id="verify-pin-btn">Verify PIN &amp; Sign In</button>
+      <button type="submit" class="primary" id="verify-pin-btn">Verify PIN &amp; Sign In</button>
       <button type="button" class="secondary" id="resend-pin-btn">Resend PIN</button>
-    </div>
+    </form>
 
     <div class="status" id="status-msg"></div>
 
@@ -346,7 +346,7 @@
     </div>
   </div>
 
-  <!-- Device PIN Pop-Up -->
+  <!-- Device PIN Pop-Up (Top Center) -->
   <div class="pin-popup-backdrop" id="pin-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="pin-popup-title">
     <div class="pin-popup">
       <span class="pin-popup-tag">Device PIN Alert</span>
@@ -485,7 +485,7 @@
     usePopupPinBtn.addEventListener("click", () => {
       setPinValue(latestPopupPin);
       closePinPopup();
-      pinDigitInputs[0].focus();
+      pinDigitInputs[pinDigitInputs.length - 1].focus();
     });
 
     closePopupBtn.addEventListener("click", closePinPopup);
@@ -579,7 +579,8 @@
       await sendPinRequest();
     });
 
-    document.getElementById("verify-pin-btn").addEventListener("click", async () => {
+    pinVerifyBox.addEventListener("submit", async (e) => {
+      e.preventDefault();
       const pin = getPinValue();
       if (!/^\d{6}$/.test(pin)) {
         setStatus("Please enter all 6 digits of your PIN.");
@@ -604,10 +605,10 @@
         if (data.user) {
           sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
         }
-        setStatus("Signed in! Redirecting...", true);
+        setStatus("Signed in! Redirecting to dashboard...", true);
         setTimeout(() => {
-          window.location.replace("/publisher.html");
-        }, 350);
+          window.location.replace("/index.html");
+        }, 300);
       } catch {
         setStatus("Network error while verifying PIN.");
       }
