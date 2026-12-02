@@ -179,6 +179,14 @@ function upsertRegisteredUser({ name, role, device, avatar, bio }) {
   return record;
 }
 
+app.get("/publisher.html", (req, res) => {
+  const user = getCurrentUser(req);
+  if (!user || String(user.role || "").trim().toLowerCase() === "guest") {
+    return res.redirect("/index.html");
+  }
+  return res.sendFile(path.join(__dirname, "public", "publisher.html"));
+});
+
 app.get("/founder.html", (req, res) => {
   const user = getCurrentUser(req);
   if (user && String(user.role || "").trim().toLowerCase() !== "founder") {
