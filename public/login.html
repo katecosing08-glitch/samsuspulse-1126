@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #0a0a0c;
-      --surface: rgba(22, 22, 28, 0.92);
+      --surface: rgba(22, 22, 28, 0.9);
       --crimson: #dc143c;
       --wine: #800020;
       --gold: #f5c542;
@@ -25,22 +25,23 @@
 
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at top right, #2b0711, var(--bg) 58%);
+      background: radial-gradient(circle at top right, #2b0711, var(--bg) 55%);
       color: var(--text);
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 24px 16px;
     }
 
     .card {
       width: 100%;
-      max-width: 450px;
+      max-width: 440px;
       background: var(--surface);
       backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 28px 24px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
     }
 
     .brand {
@@ -48,48 +49,49 @@
       margin-bottom: 22px;
     }
 
-    .brand h1 {
-      font-size: 1.65rem;
+    .brand-title {
+      font-size: 1.5rem;
       font-weight: 800;
+      letter-spacing: 0.4px;
     }
 
-    .brand h1 span {
+    .brand-title span {
       color: var(--crimson);
     }
 
-    .brand p {
+    .brand-sub {
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       margin-top: 6px;
     }
 
     .field {
-      margin-bottom: 15px;
+      margin-bottom: 14px;
     }
 
     label {
       display: block;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
+      letter-spacing: 1px;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
       color: var(--muted);
       margin-bottom: 6px;
     }
 
-    input,
-    select {
+    select,
+    input {
       width: 100%;
-      border-radius: 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: rgba(12, 12, 16, 0.85);
+      background: rgba(12, 12, 16, 0.9);
       color: var(--text);
-      font-size: 0.95rem;
       padding: 11px 13px;
+      font-size: 0.92rem;
     }
 
-    input:focus,
-    select:focus {
+    select:focus,
+    input:focus {
       outline: none;
       border-color: var(--gold);
     }
@@ -100,47 +102,36 @@
       align-items: center;
     }
 
-    .pw-toggle {
-      padding: 11px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 700;
-      white-space: nowrap;
+    .pw-row input {
+      flex: 1;
     }
 
-    .pw-toggle:hover {
-      border-color: var(--gold);
-      color: var(--gold);
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s, color 0.2s, background 0.2s;
     }
 
     button.primary {
       width: 100%;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
       background: linear-gradient(135deg, var(--crimson), var(--wine));
       color: #fff;
       margin-top: 4px;
     }
 
+    button.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(220, 20, 60, 0.35);
+    }
+
     button.secondary {
-      width: 100%;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
       color: var(--text);
-      margin-top: 8px;
     }
 
     button.secondary:hover {
@@ -148,77 +139,78 @@
       color: var(--gold);
     }
 
+    .pw-toggle {
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .pw-toggle:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
     .pin-box {
-      margin-top: 16px;
-      padding-top: 16px;
+      margin-top: 18px;
+      padding-top: 18px;
       border-top: 1px solid var(--border);
     }
 
     .pin-header {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
+      align-items: center;
+      margin-bottom: 10px;
     }
 
     .pin-boxes {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .pin-digit {
       text-align: center;
-      font-size: 1.2rem;
+      font-size: 1.1rem;
       font-weight: 800;
-      font-family: monospace;
       padding: 10px 4px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(12, 12, 16, 0.92);
-      color: var(--gold);
     }
 
-    .pin-digit:focus {
-      outline: none;
-      border-color: var(--gold);
-      box-shadow: 0 0 0 2px rgba(245, 197, 66, 0.2);
+    .pin-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
     }
 
     .status {
       margin-top: 14px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       line-height: 1.45;
-      color: #ff859b;
       min-height: 20px;
+      text-align: center;
+    }
+
+    .status.error {
+      color: #ff859b;
     }
 
     .status.ok {
       color: #86efac;
     }
 
-    .footer-link {
-      margin-top: 16px;
-      text-align: center;
-      font-size: 0.86rem;
-    }
-
-    .footer-link a {
-      color: var(--gold);
-      text-decoration: none;
-    }
-
     .pin-popup-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(4px);
+      background: rgba(0, 0, 0, 0.72);
       display: none;
-      align-items: flex-start;
+      align-items: center;
       justify-content: center;
-      padding: 24px 16px;
-      z-index: 999;
+      padding: 16px;
+      z-index: 50;
     }
 
     .pin-popup-backdrop.open {
@@ -227,66 +219,71 @@
 
     .pin-popup {
       width: 100%;
-      max-width: 390px;
-      background: #17171e;
+      max-width: 380px;
+      background: #16161d;
       border: 1px solid rgba(245, 197, 66, 0.5);
       border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+      padding: 22px;
       text-align: center;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
     }
 
     .pin-popup-tag {
       display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--gold);
-      background: rgba(245, 197, 66, 0.12);
-      border: 1px solid rgba(245, 197, 66, 0.35);
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
-      margin-bottom: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(245, 197, 66, 0.16);
+      color: var(--gold);
+      margin-bottom: 10px;
     }
 
     .pin-popup h2 {
-      font-size: 1.1rem;
-      margin-bottom: 4px;
+      font-size: 1.2rem;
+      margin-bottom: 6px;
     }
 
     .pin-popup p {
       font-size: 0.84rem;
       color: var(--muted);
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .pin-popup-code {
-      font-family: monospace;
-      font-size: 1.55rem;
+      font-size: 1.8rem;
       font-weight: 800;
       letter-spacing: 6px;
       color: var(--gold);
-      background: rgba(10, 10, 14, 0.9);
+      background: rgba(10, 10, 14, 0.85);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .pin-popup-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pin-popup-btns button {
+      flex: 1;
     }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="brand">
-      <h1>Samsus<span>Pulse</span></h1>
-      <p>Sign in with your role, unique device name &amp; 6-digit PIN</p>
+      <div class="brand-title">Samsus<span>Pulse</span></div>
+      <div class="brand-sub">Sign in with your role, unique device name &amp; 6-digit PIN</div>
     </div>
 
-    <form id="login-form">
+    <form id="login-form" autocomplete="off">
       <div class="field">
         <label for="role">Role</label>
-        <select id="role">
-          <option value="Member">Member</option>
+        <select id="role" name="pulse_role_select" autocomplete="off">
+          <option value="Member" selected>Member</option>
           <option value="Admin">Admin</option>
           <option value="Founder">Founder</option>
           <option value="Guest">Guest</option>
@@ -295,31 +292,56 @@
 
       <div class="field">
         <label for="name">Display Name</label>
-        <input id="name" type="text" maxlength="60" placeholder="Enter your name" required />
+        <input
+          type="text"
+          id="name"
+          name="pulse_display_name"
+          autocomplete="off"
+          placeholder="Enter your display name"
+        />
       </div>
 
       <div class="field">
         <label for="device">Unique Device Name</label>
-        <input id="device" type="text" maxlength="80" placeholder="e.g., Sam-Laptop-SJDM or Susan-Phone" required />
+        <input
+          type="text"
+          id="device"
+          name="pulse_device_label"
+          autocomplete="off"
+          placeholder="e.g., Sam-Laptop-SJDM or Susan-Phone"
+          required
+        />
       </div>
 
       <div class="field" id="admin-pw-field" style="display: none;">
         <label for="admin-password" id="admin-pw-label">Personal Admin Password</label>
         <div class="pw-row">
-          <input id="admin-password" type="password" placeholder="Enter password" />
+          <input
+            type="password"
+            id="admin-password"
+            name="pulse_role_secret"
+            autocomplete="new-password"
+            placeholder="Enter password"
+          />
           <button type="button" class="pw-toggle" id="toggle-pw-btn">👁️ Show</button>
         </div>
       </div>
 
       <div class="field" id="invite-field" style="display: none;">
-        <label for="invite-code">Admin Invite Code (New Admin Only)</label>
-        <input id="invite-code" type="text" placeholder="Enter invite code if registering as new Admin" />
+        <label for="invite-code">Admin Invite Code (Optional — Leave Blank to Request Founder Approval)</label>
+        <input
+          type="text"
+          id="invite-code"
+          name="pulse_invite_token"
+          autocomplete="off"
+          placeholder="e.g., SAMSUS-ADMIN-2026"
+        />
       </div>
 
       <button type="submit" class="primary" id="request-pin-btn">Send 6-Digit PIN</button>
     </form>
 
-    <form class="pin-box" id="pin-verify-box" style="display: none;">
+    <form class="pin-box" id="pin-verify-box" style="display: none;" autocomplete="off">
       <div class="pin-header">
         <label style="margin-bottom: 0;">6-Digit PIN</label>
         <button type="button" class="pw-toggle" id="toggle-pin-eye-btn" style="padding: 5px 10px; font-size: 0.78rem;">👁️ Show</button>
@@ -334,8 +356,10 @@
         <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-pin-idx="5" autocomplete="one-time-code" />
       </div>
 
-      <button type="submit" class="primary" id="verify-pin-btn">Verify PIN &amp; Sign In</button>
-      <button type="button" class="secondary" id="resend-pin-btn">Resend PIN</button>
+      <div class="pin-actions">
+        <button type="submit" class="primary" id="verify-pin-btn">Verify PIN &amp; Sign In</button>
+        <button type="button" class="secondary" id="resend-pin-btn">Resend PIN</button>
+      </div>
     </form>
 
     <div class="status" id="status-msg"></div>
@@ -347,13 +371,17 @@
       <h2 id="pin-popup-title">Your 6-Digit Device PIN</h2>
       <p id="pin-popup-meta">Generated for your device sign-in</p>
       <div class="pin-popup-code" id="pin-popup-code">------</div>
-      <button type="button" class="primary" id="use-popup-pin-btn">Fill PIN &amp; Close</button>
-      <button type="button" class="secondary" id="close-popup-btn">Close</button>
+      <div class="pin-popup-btns">
+        <button type="button" class="primary" id="use-popup-pin-btn">Fill PIN &amp; Close</button>
+        <button type="button" class="secondary" id="close-popup-btn">Close</button>
+      </div>
     </div>
   </div>
 
   <script>
-    const EXPECTED_FOUNDER_NAME = "Samantha Kate Lumbre";
+    document.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+    });
 
     const loginForm = document.getElementById("login-form");
     const roleSelect = document.getElementById("role");
@@ -366,63 +394,59 @@
     const inviteField = document.getElementById("invite-field");
     const inviteInput = document.getElementById("invite-code");
     const pinVerifyBox = document.getElementById("pin-verify-box");
+    const pinBoxesWrap = document.getElementById("pin-boxes");
     const pinDigitInputs = Array.from(document.querySelectorAll(".pin-digit"));
     const togglePinEyeBtn = document.getElementById("toggle-pin-eye-btn");
+    const resendPinBtn = document.getElementById("resend-pin-btn");
     const statusMsg = document.getElementById("status-msg");
-
     const pinPopupBackdrop = document.getElementById("pin-popup-backdrop");
-    const pinPopupCode = document.getElementById("pin-popup-code");
+    const pinPopupTitle = document.getElementById("pin-popup-title");
     const pinPopupMeta = document.getElementById("pin-popup-meta");
+    const pinPopupCode = document.getElementById("pin-popup-code");
     const usePopupPinBtn = document.getElementById("use-popup-pin-btn");
     const closePopupBtn = document.getElementById("close-popup-btn");
 
-    let activeRequestId = "";
-    let latestPopupPin = "";
+    let currentRequestId = "";
+    let lastPayload = null;
     let pinDigitsVisible = false;
-    let isSubmittingPinRequest = false;
-    let isVerifyingPin = false;
+    let popupPinValue = "";
 
-    function triggerFormSubmit(formEl) {
-      if (!formEl) return;
-      if (typeof formEl.requestSubmit === "function") {
-        formEl.requestSubmit();
-      } else {
-        formEl.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
-      }
+    nameInput.value = "";
+    deviceInput.value = "";
+    adminPwInput.value = "";
+    inviteInput.value = "";
+
+    function setStatus(msg, type = "") {
+      statusMsg.textContent = msg;
+      statusMsg.className = `status ${type}`.trim();
     }
 
-    function setStatus(msg, isOk = false) {
-      statusMsg.textContent = msg || "";
-      statusMsg.className = isOk ? "status ok" : "status";
+    function setPinDigitsVisibility(visible) {
+      pinDigitsVisible = Boolean(visible);
+      const nextType = pinDigitsVisible ? "text" : "password";
+      pinDigitInputs.forEach((box) => {
+        box.type = nextType;
+      });
+      togglePinEyeBtn.textContent = pinDigitsVisible ? "🙈 Hide" : "👁️ Show";
     }
 
-    function getPinValue() {
-      return pinDigitInputs.map((box) => box.value.trim()).join("");
+    function getEnteredPin() {
+      return pinDigitInputs.map((b) => b.value.trim()).join("");
     }
 
-    function setPinValue(pinStr) {
+    function fillPinBoxes(pinStr) {
       const digits = String(pinStr || "").replace(/\D/g, "").slice(0, 6).split("");
       pinDigitInputs.forEach((box, i) => {
         box.value = digits[i] || "";
       });
     }
 
-    function setPinBoxesVisibility(visible) {
-      pinDigitsVisible = Boolean(visible);
-      pinDigitInputs.forEach((box) => {
-        box.type = pinDigitsVisible ? "text" : "password";
-      });
-      togglePinEyeBtn.textContent = pinDigitsVisible ? "🙈 Hide" : "👁️ Show";
-    }
-
-    function openPinPopup(alertData) {
-      const pin = String(alertData?.pin || "").trim();
-      if (!/^\d{6}$/.test(pin)) return;
-      latestPopupPin = pin;
-      pinPopupCode.textContent = pin;
-      const who = alertData?.name ? `${alertData.name} (${alertData.role})` : "Your Account";
-      const dev = alertData?.device ? `on ${alertData.device}` : "";
-      pinPopupMeta.textContent = `${who} ${dev} • Expires in ${alertData?.expiresInMinutes || 5} min`.trim();
+    function openPinPopup(alertInfo) {
+      if (!alertInfo || !alertInfo.pin) return;
+      popupPinValue = String(alertInfo.pin);
+      pinPopupTitle.textContent = `6-Digit PIN for ${alertInfo.name || "User"}`;
+      pinPopupMeta.textContent = `Role: ${alertInfo.role || "User"} • Device: ${alertInfo.device || "This Device"} • Expires in ${alertInfo.expiresInMinutes || 5} min`;
+      pinPopupCode.textContent = popupPinValue;
       pinPopupBackdrop.classList.add("open");
     }
 
@@ -460,7 +484,7 @@
     });
 
     togglePinEyeBtn.addEventListener("click", () => {
-      setPinBoxesVisibility(!pinDigitsVisible);
+      setPinDigitsVisibility(!pinDigitsVisible);
     });
 
     pinDigitInputs.forEach((box, idx) => {
@@ -474,27 +498,25 @@
       box.addEventListener("keydown", (e) => {
         if (e.key === "Backspace" && !box.value && idx > 0) {
           pinDigitInputs[idx - 1].focus();
-        } else if (e.key === "Enter") {
-          e.preventDefault();
-          triggerFormSubmit(pinVerifyBox);
-        }
-      });
-
-      box.addEventListener("paste", (e) => {
-        const pasted = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
-        if (pasted.length > 0) {
-          e.preventDefault();
-          setPinValue(pasted);
-          const nextIdx = Math.min(pasted.length, pinDigitInputs.length - 1);
-          pinDigitInputs[nextIdx].focus();
         }
       });
     });
 
+    pinBoxesWrap.addEventListener("paste", (e) => {
+      const text = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+      const digits = text.replace(/\D/g, "").slice(0, 6);
+      if (digits.length > 0) {
+        e.preventDefault();
+        fillPinBoxes(digits);
+        const focusIdx = Math.min(digits.length, pinDigitInputs.length - 1);
+        pinDigitInputs[focusIdx].focus();
+      }
+    });
+
     usePopupPinBtn.addEventListener("click", () => {
-      setPinValue(latestPopupPin);
+      fillPinBoxes(popupPinValue);
       closePinPopup();
-      pinDigitInputs[pinDigitInputs.length - 1].focus();
+      pinDigitInputs[0]?.focus();
     });
 
     closePopupBtn.addEventListener("click", closePinPopup);
@@ -502,164 +524,100 @@
       if (e.target === pinPopupBackdrop) closePinPopup();
     });
 
-    roleSelect.addEventListener("change", () => {
-      activeRequestId = "";
-      latestPopupPin = "";
-      setPinValue("");
-      pinVerifyBox.style.display = "none";
-      closePinPopup();
-      setStatus("");
-      updateRoleFields();
-    });
+    roleSelect.addEventListener("change", updateRoleFields);
+    updateRoleFields();
 
-    async function sendPinRequest() {
-      if (isSubmittingPinRequest) return;
-      const role = roleSelect.value;
-      const name = nameInput.value.trim();
-      const device = deviceInput.value.trim();
-      const adminPassword = adminPwInput.value;
-      const inviteCode = inviteInput.value.trim();
-
-      if (!device) {
-        setStatus("Please enter your own unique device name.");
-        return;
-      }
-
-      if (role === "Founder") {
-        if (!name) {
-          setStatus("Please enter the Founder name.");
-          return;
-        }
-        if (name.toLowerCase() !== EXPECTED_FOUNDER_NAME.toLowerCase()) {
-          setStatus("Founder name is incorrect. Cannot sign in.");
-          return;
-        }
-      } else if (role !== "Guest" && !name) {
-        setStatus("Please enter your display name.");
-        return;
-      }
-
-      isSubmittingPinRequest = true;
-      setStatus("");
+    async function sendPinRequest(payload) {
+      setStatus("Requesting 6-digit PIN...");
       try {
         const res = await fetch("/api/auth/request-pin", {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            role,
-            name: name || (role === "Guest" ? "Guest" : ""),
-            device,
-            adminPassword,
-            inviteCode
-          })
+          body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setStatus(data.error || "Unable to send 6-digit PIN.");
-          return;
-        }
-        if (data.pendingApproval) {
+
+        if (res.status === 202 || data.pendingApproval) {
           pinVerifyBox.style.display = "none";
-          closePinPopup();
-          setStatus(data.message || "Waiting for Founder approval.", true);
+          setStatus(
+            data.message || "Admin registration request sent to the Founder for approval.",
+            "ok"
+          );
           return;
         }
 
-        activeRequestId = data.requestId || "";
-        setPinValue("");
-        setPinBoxesVisibility(false);
+        if (!res.ok) {
+          setStatus(data.error || "Unable to generate PIN.", "error");
+          return;
+        }
+
+        currentRequestId = data.requestId || "";
+        fillPinBoxes("");
+        setPinDigitsVisibility(false);
         pinVerifyBox.style.display = "block";
-        setStatus(data.message || "6-digit PIN generated.", true);
+        pinDigitInputs[0]?.focus();
+        setStatus(data.message || "6-digit PIN generated.", "ok");
 
         if (data.deviceAlert) {
           openPinPopup(data.deviceAlert);
         }
-        pinDigitInputs[0].focus();
       } catch {
-        setStatus("Network error while requesting PIN.");
-      } finally {
-        isSubmittingPinRequest = false;
+        setStatus("Network error while requesting PIN.", "error");
       }
     }
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      await sendPinRequest();
+      const payload = {
+        role: roleSelect.value,
+        name: nameInput.value.trim(),
+        device: deviceInput.value.trim(),
+        adminPassword: adminPwInput.value,
+        inviteCode: inviteInput.value.trim()
+      };
+      lastPayload = payload;
+      await sendPinRequest(payload);
     });
 
-    document.getElementById("resend-pin-btn").addEventListener("click", async () => {
-      await sendPinRequest();
+    resendPinBtn.addEventListener("click", async () => {
+      if (!lastPayload) {
+        setStatus("Fill in your sign-in details first.", "error");
+        return;
+      }
+      await sendPinRequest(lastPayload);
     });
 
     pinVerifyBox.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (isVerifyingPin) return;
-
-      const pin = getPinValue();
-      if (!/^\d{6}$/.test(pin)) {
-        setStatus("Please enter all 6 digits of your PIN.");
+      const pin = getEnteredPin();
+      if (!currentRequestId || !/^\d{6}$/.test(pin)) {
+        setStatus("Enter all 6 PIN digits first.", "error");
         return;
       }
 
-      isVerifyingPin = true;
+      setStatus("Verifying PIN...");
       try {
         const res = await fetch("/api/auth/verify-pin", {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ requestId: activeRequestId, pin })
+          body: JSON.stringify({ requestId: currentRequestId, pin })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setStatus(data.error || "Invalid PIN.");
+        if (!res.ok || !data.user) {
+          setStatus(data.error || "PIN verification failed.", "error");
           return;
         }
+
+        sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
         if (data.token) {
           sessionStorage.setItem("samsuspulse_token", data.token);
         }
-        if (data.user) {
-          sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
-        }
-
-        const signedInRole = String(data.user?.role || "").trim().toLowerCase();
-        const nextPage = signedInRole === "founder" ? "/founder.html" : "/index.html";
-        setStatus(
-          signedInRole === "founder"
-            ? "Signed in! Redirecting to Founder Command Center..."
-            : "Signed in! Redirecting to dashboard...",
-          true
-        );
-        setTimeout(() => {
-          window.location.replace(nextPage);
-        }, 300);
+        setStatus("Signed in! Redirecting to dashboard...", "ok");
+        window.location.replace("/index.html");
       } catch {
-        setStatus("Network error while verifying PIN.");
-      } finally {
-        isVerifyingPin = false;
+        setStatus("Network error while verifying PIN.", "error");
       }
     });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
-      if (pinPopupBackdrop.classList.contains("open")) {
-        e.preventDefault();
-        usePopupPinBtn.click();
-        return;
-      }
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      if (tag === "button" || tag === "textarea") return;
-
-      if (pinVerifyBox.style.display !== "none") {
-        e.preventDefault();
-        triggerFormSubmit(pinVerifyBox);
-      } else {
-        e.preventDefault();
-        triggerFormSubmit(loginForm);
-      }
-    });
-
-    updateRoleFields();
   </script>
 </body>
 </html>
