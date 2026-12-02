@@ -6,7 +6,7 @@
       "role": "Guest",
       "device": "This Device",
       "createdAt": "2026-11-27T11:42:39.842Z",
-      "lastLoginAt": "2026-11-27T12:07:14.677Z"
+      "lastLoginAt": "2026-12-02T08:42:16.254Z"
     },
     {
       "id": "ca7ccbff-4897-4483-b1fd-7e20662d33bc",
@@ -23,7 +23,15 @@
       "device": "This Device",
       "passwordHash": "9260ec80f980fe198502eb7892aa860bf166c923b476926ce5e9ca5babdfd0d1",
       "createdAt": "2026-11-30T16:56:51.940Z",
-      "lastLoginAt": "2026-11-30T17:24:51.344Z"
+      "lastLoginAt": "2026-12-02T08:41:30.506Z"
+    },
+    {
+      "id": "b500eab0-7148-4b44-b525-23736dd56425",
+      "name": "arkhin",
+      "role": "Member",
+      "device": "This Device",
+      "createdAt": "2026-12-02T08:42:35.404Z",
+      "lastLoginAt": "2026-12-02T08:42:35.404Z"
     }
   ],
   "usedInviteCodes": [
