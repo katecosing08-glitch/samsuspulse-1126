@@ -77,6 +77,1208 @@
     }
 
     button,
+    a.btn-link,
+    input,
+    textarea,
+    select {
+      font-family: inherit;
+    }
+
+    button,
+    a.btn-link {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s, color 0.2s, background 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--crimson), var(--wine));
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(220, 20, 60, 0.35);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover,
+    .btn-ghost.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(245, 197, 66, 0.08);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 720px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-value.role-accent {
+      color: var(--gold);
+    }
+
+    .about-card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+
+    .about-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .about-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .about-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .about-text {
+      font-size: 0.92rem;
+      color: #d1d5db;
+      line-height: 1.6;
+    }
+
+    .rules-list {
+      margin-top: 10px;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .toolbar-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .category-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .pill-btn.active,
+    .pill-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(245, 197, 66, 0.12);
+    }
+
+    .search-input {
+      width: 100%;
+      max-width: 290px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(12, 12, 16, 0.85);
+      color: var(--text);
+      padding: 9px 13px;
+      font-size: 0.88rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    .section-heading {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+
+    .feed-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .post-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--crimson);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .post-card.pinned {
+      border-left-color: var(--gold);
+      box-shadow: 0 14px 34px rgba(245, 197, 66, 0.12);
+    }
+
+    .post-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .post-author-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-chip {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(220, 20, 60, 0.18);
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .post-author {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #fff;
+    }
+
+    .post-bio {
+      width: 100%;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-left: 44px;
+    }
+
+    .role-badge,
+    .cat-badge,
+    .pin-badge,
+    .flag-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .role-badge {
+      background: rgba(220, 20, 60, 0.18);
+      border: 1px solid rgba(220, 20, 60, 0.45);
+      color: #ff859b;
+    }
+
+    .cat-badge {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #d1d5db;
+    }
+
+    .pin-badge {
+      background: rgba(245, 197, 66, 0.16);
+      border: 1px solid rgba(245, 197, 66, 0.5);
+      color: var(--gold);
+    }
+
+    .flag-badge {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .post-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .post-time {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .edited-tag {
+      font-size: 0.76rem;
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .btn-delete {
+      background: rgba(220, 20, 60, 0.14);
+      border: 1px solid rgba(220, 20, 60, 0.45);
+      color: #ff859b;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+    }
+
+    .btn-delete:hover {
+      background: var(--crimson);
+      color: #fff;
+    }
+
+    .post-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .post-content {
+      font-size: 0.95rem;
+      color: #d1d5db;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .post-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .reactions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .react-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .react-btn:hover {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.1);
+    }
+
+    .edit-box,
+    .replies-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(12, 12, 16, 0.75);
+      border: 1px solid var(--border);
+    }
+
+    .edit-box input,
+    .edit-box textarea,
+    .edit-box select,
+    .reply-form input {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(22, 22, 28, 0.95);
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      margin-bottom: 8px;
+    }
+
+    .reply-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
+
+    .reply-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.74rem;
+      margin-bottom: 4px;
+    }
+
+    .reply-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .reply-form input {
+      margin-bottom: 0;
+      flex: 1;
+    }
+
+    .empty-state,
+    .feedback-banner,
+    .toast-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      text-align: center;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    .empty-state {
+      color: var(--muted);
+    }
+
+    .feedback-banner.error {
+      border-color: rgba(255, 107, 129, 0.45);
+      color: #ff6b81;
+    }
+
+    .toast-banner.ok {
+      border-color: rgba(134, 239, 172, 0.45);
+      color: #86efac;
+    }
+  </style>
+</head>
+<body style="display: none;">
+  <div class="container">
+    <header class="topbar">
+      <div class="brand-title">
+        Samsus<span class="pulse">Pulse</span> <span class="tag">// DASHBOARD</span>
+      </div>
+      <div class="actions">
+        <a href="/publisher.html" class="btn-link btn-primary" id="publisher-link">+ Live Board Publisher</a>
+        <button type="button" class="btn-ghost" id="refresh-btn">Refresh</button>
+        <button type="button" class="btn-ghost" id="auth-action-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Active Visitor</div>
+        <div class="stat-value" id="member-name">Guest</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Access Role</div>
+        <div class="stat-value role-accent" id="member-role">Guest</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Visible Board Posts</div>
+        <div class="stat-value" id="post-count">0</div>
+      </div>
+    </section>
+
+    <section class="about-card">
+      <div class="about-header">
+        <div class="about-title">Welcome to SamsusPulse // Community &amp; Rules</div>
+        <div class="about-meta">Guests Browse • Members Engage • Admins Moderate</div>
+      </div>
+      <p class="about-text">
+        SamsusPulse is a live community board and announcement dashboard. Guests can explore posts,
+        filter categories, search updates, and react—while verified Members and Admins can publish,
+        reply, edit their own posts, customize profiles, and keep the space welcoming.
+      </p>
+      <ul class="rules-list">
+        <li><strong>Be respectful &amp; clear:</strong> Keep posts and replies constructive and relevant to the selected topic.</li>
+        <li><strong>Member &amp; Admin access:</strong> Sign in with a 6-digit device PIN to post, reply, edit, or customize your badge/bio.</li>
+        <li><strong>Moderation &amp; safety:</strong> Use <em>Flag</em> if a post needs Admin review; Admins can pin key notices or manage accounts in Publisher.</li>
+      </ul>
+    </section>
+
+    <section class="toolbar-panel">
+      <div class="filter-row">
+        <div class="category-pills" id="category-pills">
+          <button type="button" class="pill-btn active" data-category="All">All</button>
+          <button type="button" class="pill-btn" data-category="Announcements">Announcements</button>
+          <button type="button" class="pill-btn" data-category="General">General</button>
+          <button type="button" class="pill-btn" data-category="Events">Events</button>
+          <button type="button" class="pill-btn" data-category="Q&amp;A">Q&amp;A</button>
+        </div>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="Search posts, authors, tags..."
+        />
+      </div>
+    </section>
+
+    <main>
+      <h2 class="section-heading">Live Community Feed</h2>
+      <div id="feedback-banner" class="feedback-banner error" style="display: none;"></div>
+      <div id="toast-banner" class="toast-banner ok" style="display: none;"></div>
+      <div id="feed-list" class="feed-list"></div>
+    </main>
+  </div>
+
+  <script>
+    localStorage.removeItem("samsuspulse_user");
+    localStorage.removeItem("samsuspulse_token");
+
+    let allPosts = [];
+    let activeCategory = "All";
+    let searchQuery = "";
+    const openReplies = new Set();
+    const editingPostIds = new Set();
+
+    function readSessionUser() {
+      const raw = sessionStorage.getItem("samsuspulse_user");
+      if (!raw) {
+        window.location.replace("/login.html");
+        return { name: "Guest", role: "Guest", avatar: "👤", bio: "", isSignedIn: false };
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.name || !parsed.role) {
+          sessionStorage.removeItem("samsuspulse_user");
+          sessionStorage.removeItem("samsuspulse_token");
+          window.location.replace("/login.html");
+          return { name: "Guest", role: "Guest", avatar: "👤", bio: "", isSignedIn: false };
+        }
+        const role = String(parsed.role).trim();
+        return {
+          name: String(parsed.name).trim(),
+          role,
+          avatar: String(parsed.avatar || (role.toLowerCase() === "admin" ? "🛡️" : "✨")),
+          bio: String(parsed.bio || ""),
+          isSignedIn: role.toLowerCase() !== "guest"
+        };
+      } catch {
+        sessionStorage.removeItem("samsuspulse_user");
+        sessionStorage.removeItem("samsuspulse_token");
+        window.location.replace("/login.html");
+        return { name: "Guest", role: "Guest", avatar: "👤", bio: "", isSignedIn: false };
+      }
+    }
+
+    let currentIdentity = readSessionUser();
+
+    function applyIdentityUI() {
+      const badgePrefix = currentIdentity.isSignedIn ? `${currentIdentity.avatar} ` : "";
+      document.getElementById("member-name").textContent = `${badgePrefix}${currentIdentity.name}`;
+      document.getElementById("member-role").textContent = currentIdentity.role;
+
+      const authBtn = document.getElementById("auth-action-btn");
+      const publisherLink = document.getElementById("publisher-link");
+
+      const hasSession = Boolean(sessionStorage.getItem("samsuspulse_user"));
+      if (hasSession) {
+        authBtn.textContent = "Sign Out";
+        authBtn.onclick = async () => {
+          const token = sessionStorage.getItem("samsuspulse_token");
+          try {
+            await fetch("/api/auth/logout", {
+              method: "POST",
+              headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
+          } catch {}
+          sessionStorage.removeItem("samsuspulse_user");
+          sessionStorage.removeItem("samsuspulse_token");
+          window.location.replace("/login.html");
+        };
+      }
+      if (!currentIdentity.isSignedIn) {
+        publisherLink.title = "Sign in as a Member or Admin to publish";
+      }
+    }
+
+    async function syncSessionFromServer() {
+      const token = sessionStorage.getItem("samsuspulse_token");
+      try {
+        const res = await fetch("/api/auth/me", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.authenticated || !data.user) {
+          sessionStorage.removeItem("samsuspulse_user");
+          sessionStorage.removeItem("samsuspulse_token");
+          window.location.replace("/login.html");
+          return;
+        }
+
+        const role = String(data.user.role || "Member").trim();
+        currentIdentity = {
+          name: String(data.user.name || "Member").trim(),
+          role,
+          avatar: String(data.user.avatar || (role.toLowerCase() === "admin" ? "🛡️" : "✨")),
+          bio: String(data.user.bio || ""),
+          isSignedIn: role.toLowerCase() !== "guest"
+        };
+        sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
+        applyIdentityUI();
+      } catch {}
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isAdminUser() {
+      return currentIdentity.isSignedIn && String(currentIdentity.role).toLowerCase() === "admin";
+    }
+
+    function canDelete(post) {
+      if (!currentIdentity.isSignedIn) return false;
+      if (isAdminUser()) return true;
+      const authorLower = String(post.author || "").trim().toLowerCase();
+      const meLower = String(currentIdentity.name || "").trim().toLowerCase();
+      return Boolean(authorLower && meLower && authorLower === meLower);
+    }
+
+    function canEdit(post) {
+      if (!currentIdentity.isSignedIn) return false;
+      if (isAdminUser()) return true;
+      const authorLower = String(post.author || "").trim().toLowerCase();
+      const meLower = String(currentIdentity.name || "").trim().toLowerCase();
+      return Boolean(authorLower && meLower && authorLower === meLower);
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById("feedback-banner");
+      banner.textContent = msg;
+      banner.style.display = "block";
+    }
+
+    function clearError() {
+      const banner = document.getElementById("feedback-banner");
+      banner.textContent = "";
+      banner.style.display = "none";
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast-banner");
+      toast.textContent = msg;
+      toast.style.display = "block";
+      setTimeout(() => {
+        if (toast.textContent === msg) toast.style.display = "none";
+      }, 2800);
+    }
+
+    async function handleDeletePost(postId) {
+      clearError();
+      const token = sessionStorage.getItem("samsuspulse_token");
+      try {
+        const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.error || `Could not delete post (HTTP ${res.status}).`);
+          return;
+        }
+        editingPostIds.delete(Number(postId));
+        await loadPosts();
+        showToast("Post removed from board.");
+      } catch (err) {
+        showError(`Network error while deleting post: ${err?.message || "Connection failed"}`);
+      }
+    }
+
+    async function handleTogglePin(postId) {
+      clearError();
+      const token = sessionStorage.getItem("samsuspulse_token");
+      try {
+        const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/pin`, {
+          method: "PATCH",
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.error || "Unable to update pin state.");
+          return;
+        }
+        await loadPosts();
+        showToast(data.post?.pinned ? "Post pinned to top." : "Post unpinned.");
+      } catch {
+        showError("Network error while pinning post.");
+      }
+    }
+
+    async function handleReact(postId, reaction) {
+      clearError();
+      try {
+        const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/react`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reaction })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.error || "Could not add reaction.");
+          return;
+        }
+        const target = allPosts.find((p) => Number(p.id) === Number(postId));
+        if (target && data.reactions) {
+          target.reactions = data.reactions;
+          renderFilteredPosts();
+        }
+      } catch {
+        showError("Network error while reacting.");
+      }
+    }
+
+    async function handleSaveEdit(postId, title, content, category) {
+      clearError();
+      const token = sessionStorage.getItem("samsuspulse_token");
+      try {
+        const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({ title, content, category })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.error || "Could not save edits.");
+          return;
+        }
+        editingPostIds.delete(Number(postId));
+        await loadPosts();
+        showToast("Post updated.");
+      } catch {
+        showError("Network error while saving edits.");
+      }
+    }
+
+    async function handleAddReply(postId, text) {
+      clearError();
+      if (!currentIdentity.isSignedIn) {
+        showError("Sign in as a Member or Admin to reply to posts.");
+        return;
+      }
+      const token = sessionStorage.getItem("samsuspulse_token");
+      try {
+        const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/replies`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.error || "Could not post reply.");
+          return;
+        }
+        openReplies.add(Number(postId));
+        await loadPosts();
+      } catch {
+        showError("Network error while posting reply.");
+      }
+    }
+
+    async function handleFlagPost(postId) {
+      clearError();
+      const reason = window.prompt("Why should an Admin review this post?", "Inappropriate or off-topic");
+      if (reason === null) return;
+      const token = sessionStorage.getItem("samsuspulse_token");
+      try {
+        const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/flag`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({ reason })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.error || "Could not flag post.");
+          return;
+        }
+        await loadPosts();
+        showToast("Flag sent to Admins.");
+      } catch {
+        showError("Network error while flagging post.");
+      }
+    }
+
+    async function handleClearFlags(postId) {
+      clearError();
+      const token = sessionStorage.getItem("samsuspulse_token");
+      try {
+        const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/flags`, {
+          method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.error || "Could not clear flags.");
+          return;
+        }
+        await loadPosts();
+        showToast("Flags cleared.");
+      } catch {
+        showError("Network error while clearing flags.");
+      }
+    }
+
+    function getFilteredPosts() {
+      const q = searchQuery.trim().toLowerCase();
+      return allPosts.filter((post) => {
+        const catMatch =
+          activeCategory === "All" ||
+          String(post.category || "General").toLowerCase() === activeCategory.toLowerCase();
+        if (!catMatch) return false;
+        if (!q) return true;
+        const hay = `${post.title || ""} ${post.content || ""} ${post.author || ""} ${post.category || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderFilteredPosts() {
+      const feedList = document.getElementById("feed-list");
+      const postCountEl = document.getElementById("post-count");
+      const list = getFilteredPosts();
+
+      postCountEl.textContent = String(list.length);
+
+      if (list.length === 0) {
+        feedList.innerHTML =
+          '<div class="empty-state">No matching posts found. Try another category or clear your search filter.</div>';
+        return;
+      }
+
+      feedList.innerHTML = list
+        .map((post) => {
+          const postId = Number(post.id);
+          const allowDelete = canDelete(post);
+          const allowEdit = canEdit(post);
+          const admin = isAdminUser();
+          const reactions = post.reactions || { heart: 0, fire: 0, clap: 0, laugh: 0 };
+          const replies = Array.isArray(post.replies) ? post.replies : [];
+          const flags = Array.isArray(post.flags) ? post.flags : [];
+          const isPinned = Boolean(post.pinned);
+          const isEditing = editingPostIds.has(postId);
+          const repliesOpen = openReplies.has(postId);
+
+          return `
+            <article class="post-card ${isPinned ? "pinned" : ""}" data-post-id="${escapeHtml(postId)}">
+              <div class="post-top">
+                <div class="post-author-row">
+                  <span class="avatar-chip">${escapeHtml(post.avatar || "✨")}</span>
+                  <span class="post-author">${escapeHtml(post.author || "Member")}</span>
+                  <span class="role-badge">${escapeHtml(post.role || "Member")}</span>
+                  <span class="cat-badge">${escapeHtml(post.category || "General")}</span>
+                  ${isPinned ? '<span class="pin-badge">📌 PINNED</span>' : ""}
+                  ${
+                    admin && flags.length > 0
+                      ? `<span class="flag-badge">🚩 FLAGGED (${flags.length})</span>`
+                      : ""
+                  }
+                  ${
+                    post.bio
+                      ? `<span class="post-bio">${escapeHtml(post.bio)}</span>`
+                      : ""
+                  }
+                </div>
+                <div class="post-right">
+                  <span class="post-time">${escapeHtml(post.timestamp || "")}</span>
+                  ${post.editedAt ? '<span class="edited-tag">(edited)</span>' : ""}
+                  ${
+                    admin
+                      ? `<button type="button" class="btn-mini" data-pin-id="${escapeHtml(postId)}">${
+                          isPinned ? "Unpin" : "Pin"
+                        }</button>`
+                      : ""
+                  }
+                  ${
+                    admin && flags.length > 0
+                      ? `<button type="button" class="btn-mini" data-clear-flags-id="${escapeHtml(postId)}">Clear Flag</button>`
+                      : ""
+                  }
+                  ${
+                    allowEdit
+                      ? `<button type="button" class="btn-mini" data-edit-id="${escapeHtml(postId)}">${
+                          isEditing ? "Cancel Edit" : "Edit"
+                        }</button>`
+                      : ""
+                  }
+                  ${
+                    allowDelete
+                      ? `<button type="button" class="btn-delete" data-delete-id="${escapeHtml(postId)}">Delete</button>`
+                      : ""
+                  }
+                </div>
+              </div>
+
+              ${
+                isEditing
+                  ? `
+                    <div class="edit-box" data-edit-box="${escapeHtml(postId)}">
+                      <input type="text" class="edit-title-input" value="${escapeHtml(post.title || "")}" maxlength="140" />
+                      <select class="edit-category-select">
+                        ${["Announcements", "General", "Events", "Q&A"]
+                          .map(
+                            (c) =>
+                              `<option value="${c}" ${
+                                (post.category || "General") === c ? "selected" : ""
+                              }>${c}</option>`
+                          )
+                          .join("")}
+                      </select>
+                      <textarea class="edit-content-textarea" rows="3" maxlength="4000">${escapeHtml(
+                        post.content || ""
+                      )}</textarea>
+                      <div style="display:flex;gap:8px;">
+                        <button type="button" class="btn-primary save-edit-btn" data-save-id="${escapeHtml(
+                          postId
+                        )}">Save Changes</button>
+                      </div>
+                    </div>
+                  `
+                  : `
+                    <h3 class="post-title">${escapeHtml(post.title || "")}</h3>
+                    <p class="post-content">${escapeHtml(post.content || "")}</p>
+                  `
+              }
+
+              <div class="post-footer">
+                <div class="reactions-bar">
+                  <button type="button" class="react-btn" data-react-id="${escapeHtml(postId)}" data-react-type="heart">❤️ ${Number(reactions.heart) || 0}</button>
+                  <button type="button" class="react-btn" data-react-id="${escapeHtml(postId)}" data-react-type="fire">🔥 ${Number(reactions.fire) || 0}</button>
+                  <button type="button" class="react-btn" data-react-id="${escapeHtml(postId)}" data-react-type="clap">👏 ${Number(reactions.clap) || 0}</button>
+                  <button type="button" class="react-btn" data-react-id="${escapeHtml(postId)}" data-react-type="laugh">😂 ${Number(reactions.laugh) || 0}</button>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button type="button" class="btn-mini" data-toggle-replies="${escapeHtml(postId)}">
+                    💬 Replies (${replies.length})
+                  </button>
+                  <button type="button" class="btn-mini" data-flag-id="${escapeHtml(postId)}">
+                    🚩 Flag
+                  </button>
+                </div>
+              </div>
+
+              ${
+                repliesOpen
+                  ? `
+                    <div class="replies-box">
+                      ${
+                        replies.length === 0
+                          ? '<div class="reply-meta">No replies yet.</div>'
+                          : replies
+                              .map(
+                                (r) => `
+                                  <div class="reply-item">
+                                    <div class="reply-meta">
+                                      <span><strong>${escapeHtml(r.author)}</strong> (${escapeHtml(r.role)})</span>
+                                      <span>${escapeHtml(r.timestamp || "")}</span>
+                                    </div>
+                                    <div>${escapeHtml(r.text || "")}</div>
+                                  </div>
+                                `
+                              )
+                              .join("")
+                      }
+                      ${
+                        currentIdentity.isSignedIn
+                          ? `
+                            <form class="reply-form" data-reply-form="${escapeHtml(postId)}">
+                              <input type="text" placeholder="Write a quick reply..." maxlength="600" required />
+                              <button type="submit" class="btn-primary">Reply</button>
+                            </form>
+                          `
+                          : '<div class="reply-meta" style="margin-top:8px;">Sign in as a Member or Admin to reply.</div>'
+                      }
+                    </div>
+                  `
+                  : ""
+              }
+            </article>
+          `;
+        })
+        .join("");
+
+      feedList.querySelectorAll("[data-delete-id]").forEach((btn) => {
+        btn.addEventListener("click", () => handleDeletePost(btn.getAttribute("data-delete-id")));
+      });
+
+      feedList.querySelectorAll("[data-pin-id]").forEach((btn) => {
+        btn.addEventListener("click", () => handleTogglePin(btn.getAttribute("data-pin-id")));
+      });
+
+      feedList.querySelectorAll("[data-clear-flags-id]").forEach((btn) => {
+        btn.addEventListener("click", () => handleClearFlags(btn.getAttribute("data-clear-flags-id")));
+      });
+
+      feedList.querySelectorAll("[data-flag-id]").forEach((btn) => {
+        btn.addEventListener("click", () => handleFlagPost(btn.getAttribute("data-flag-id")));
+      });
+
+      feedList.querySelectorAll("[data-react-id]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          handleReact(btn.getAttribute("data-react-id"), btn.getAttribute("data-react-type"))
+        );
+      });
+
+      feedList.querySelectorAll("[data-toggle-replies]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-toggle-replies"));
+          if (openReplies.has(id)) openReplies.delete(id);
+          else openReplies.add(id);
+          renderFilteredPosts();
+        });
+      });
+
+      feedList.querySelectorAll("[data-reply-form]").forEach((form) => {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const id = form.getAttribute("data-reply-form");
+          const input = form.querySelector("input");
+          const text = input.value.trim();
+          if (!text) return;
+          await handleAddReply(id, text);
+        });
+      });
+
+      feedList.querySelectorAll("[data-edit-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-edit-id"));
+          if (editingPostIds.has(id)) editingPostIds.delete(id);
+          else editingPostIds.add(id);
+          renderFilteredPosts();
+        });
+      });
+
+      feedList.querySelectorAll("[data-save-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = Number(btn.getAttribute("data-save-id"));
+          const box = feedList.querySelector(`[data-edit-box="${id}"]`);
+          if (!box) return;
+          const title = box.querySelector(".edit-title-input").value.trim();
+          const content = box.querySelector(".edit-content-textarea").value.trim();
+          const category = box.querySelector(".edit-category-select").value;
+          await handleSaveEdit(id, title, content, category);
+        });
+      });
+    }
+
+    async function loadPosts() {
+      clearError();
+      try {
+        const res = await fetch("/api/posts");
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Failed to load posts.");
+          return;
+        }
+        allPosts = Array.isArray(data.posts) ? data.posts : [];
+        renderFilteredPosts();
+      } catch {
+        showError("Unable to reach the SamsusPulse server.");
+      }
+    }
+
+    document.querySelectorAll("#category-pills .pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#category-pills .pill-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCategory = btn.getAttribute("data-category") || "All";
+        renderFilteredPosts();
+      });
+    });
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value || "";
+      renderFilteredPosts();
+    });
+
+    applyIdentityUI();
+    document.getElementById("refresh-btn").addEventListener("click", loadPosts);
+
+    (async () => {
+      await syncSessionFromServer();
+      document.body.style.display = "";
+      await loadPosts();
+    })();
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SamsusPulse // Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --surface: rgba(22, 22, 28, 0.88);
+      --surface-elevated: rgba(30, 30, 38, 0.92);
+      --crimson: #dc143c;
+      --wine: #800020;
+      --gold: #f5c542;
+      --text: #f4f4f6;
+      --muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #2b0711, var(--bg) 55%);
+      color: var(--text);
+      padding: 28px 20px 60px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-title span.pulse {
+      color: var(--crimson);
+    }
+
+    .brand-title span.tag {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      margin-left: 6px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button,
     a.btn-link {
       border: none;
       border-radius: 10px;
