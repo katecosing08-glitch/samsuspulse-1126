@@ -79,6 +79,13 @@
       margin-bottom: 6px;
     }
 
+    .field-note {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--gold);
+      line-height: 1.4;
+    }
+
     select,
     input {
       width: 100%;
@@ -299,6 +306,9 @@
           autocomplete="off"
           placeholder="Enter your display name"
         />
+        <div class="field-note" id="founder-case-note" style="display: none;">
+          Exact capitalization required: use <strong>Samantha Kate Lumbre</strong> (lowercase entries are rejected).
+        </div>
       </div>
 
       <div class="field">
@@ -308,7 +318,7 @@
           id="device"
           name="pulse_device_label"
           autocomplete="off"
-          placeholder="e.g., Name's Device"
+          placeholder="e.g., Sam-Laptop-SJDM or Susan-Phone"
           required
         />
       </div>
@@ -386,6 +396,7 @@
     const loginForm = document.getElementById("login-form");
     const roleSelect = document.getElementById("role");
     const nameInput = document.getElementById("name");
+    const founderCaseNote = document.getElementById("founder-case-note");
     const deviceInput = document.getElementById("device");
     const adminPwField = document.getElementById("admin-pw-field");
     const adminPwLabel = document.getElementById("admin-pw-label");
@@ -459,9 +470,11 @@
       const isFounder = role === "Founder";
       const isAdmin = role === "Admin";
 
+      founderCaseNote.style.display = isFounder ? "block" : "none";
+
       if (isFounder) {
         nameInput.value = "";
-        nameInput.placeholder = "Enter Founder full name";
+        nameInput.placeholder = "Samantha Kate Lumbre";
         adminPwLabel.textContent = "Special Founder Password";
         adminPwField.style.display = "block";
         inviteField.style.display = "none";
