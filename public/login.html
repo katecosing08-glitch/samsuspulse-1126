@@ -209,7 +209,6 @@
       text-decoration: none;
     }
 
-    /* Device PIN Pop-Up at Top Center */
     .pin-popup-backdrop {
       position: fixed;
       inset: 0;
@@ -346,7 +345,6 @@
     </div>
   </div>
 
-  <!-- Device PIN Pop-Up (Top Center) -->
   <div class="pin-popup-backdrop" id="pin-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="pin-popup-title">
     <div class="pin-popup">
       <span class="pin-popup-tag">Device PIN Alert</span>
@@ -627,9 +625,17 @@
         if (data.user) {
           sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
         }
-        setStatus("Signed in! Redirecting to dashboard...", true);
+
+        const signedInRole = String(data.user?.role || "").trim().toLowerCase();
+        const nextPage = signedInRole === "founder" ? "/founder.html" : "/index.html";
+        setStatus(
+          signedInRole === "founder"
+            ? "Signed in! Redirecting to Founder Command Center..."
+            : "Signed in! Redirecting to dashboard...",
+          true
+        );
         setTimeout(() => {
-          window.location.replace("/index.html");
+          window.location.replace(nextPage);
         }, 300);
       } catch {
         setStatus("Network error while verifying PIN.");
