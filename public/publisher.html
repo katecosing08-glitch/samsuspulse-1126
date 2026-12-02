@@ -31,7 +31,7 @@
     }
 
     .container {
-      max-width: 720px;
+      max-width: 820px;
       margin: 0 auto;
     }
 
@@ -103,6 +103,23 @@
       color: var(--gold);
     }
 
+    .btn-small {
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+    }
+
+    .btn-danger {
+      background: rgba(220, 20, 60, 0.16);
+      border: 1px solid rgba(220, 20, 60, 0.5);
+      color: #ff859b;
+    }
+
+    .btn-danger:hover {
+      background: var(--crimson);
+      color: #fff;
+    }
+
     .card {
       background: var(--surface);
       backdrop-filter: blur(16px);
@@ -110,6 +127,14 @@
       border-radius: 20px;
       padding: 26px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 22px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 14px;
     }
 
     .identity-bar {
@@ -124,6 +149,27 @@
       margin-bottom: 20px;
       font-size: 0.88rem;
       color: var(--gold);
+    }
+
+    .row-2,
+    .row-3 {
+      display: grid;
+      gap: 14px;
+    }
+
+    .row-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .row-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width: 680px) {
+      .row-2,
+      .row-3 {
+        grid-template-columns: 1fr;
+      }
     }
 
     .field {
@@ -141,7 +187,8 @@
     }
 
     input,
-    textarea {
+    textarea,
+    select {
       width: 100%;
       border-radius: 12px;
       border: 1px solid var(--border);
@@ -152,15 +199,29 @@
     }
 
     textarea {
-      min-height: 150px;
+      min-height: 140px;
       resize: vertical;
       line-height: 1.5;
     }
 
     input:focus,
-    textarea:focus {
+    textarea:focus,
+    select:focus {
       outline: none;
       border-color: var(--gold);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      color: var(--gold);
+    }
+
+    .checkbox-row input {
+      width: auto;
     }
 
     .status {
@@ -172,6 +233,59 @@
 
     .status.ok {
       color: #86efac;
+    }
+
+    .admin-grid {
+      display: grid;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .sub-box {
+      background: rgba(12, 12, 16, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .sub-box h4 {
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .list-item {
+      font-size: 0.85rem;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .list-item:last-child {
+      border-bottom: none;
+    }
+
+    .pin-chip {
+      font-family: monospace;
+      background: rgba(245, 197, 66, 0.14);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      color: var(--gold);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .inline-pin-input {
+      width: 96px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      border-radius: 8px;
     }
   </style>
 </head>
@@ -190,13 +304,24 @@
     <main class="card">
       <div class="identity-bar">
         <span id="publisher-identity">Checking account...</span>
-        <span id="publisher-permission">Members &amp; Admins only</span>
+        <span id="publisher-permission">Members, Admins &amp; Founder</span>
       </div>
 
       <form id="publish-form">
-        <div class="field">
-          <label for="title">Announcement Title</label>
-          <input id="title" name="title" type="text" maxlength="140" placeholder="Enter post title" required />
+        <div class="row-2">
+          <div class="field">
+            <label for="title">Announcement Title</label>
+            <input id="title" name="title" type="text" maxlength="140" placeholder="Enter post title" required />
+          </div>
+          <div class="field">
+            <label for="category">Category Tag</label>
+            <select id="category" name="category">
+              <option value="General">General</option>
+              <option value="Announcements">Announcements</option>
+              <option value="Events">Events</option>
+              <option value="Q&amp;A">Q&amp;A</option>
+            </select>
+          </div>
         </div>
 
         <div class="field">
@@ -204,11 +329,112 @@
           <textarea id="content" name="content" maxlength="4000" placeholder="Write your update for the live board..." required></textarea>
         </div>
 
+        <label class="checkbox-row" id="pin-option-row" style="display: none;">
+          <input type="checkbox" id="pin-post-checkbox" />
+          <span>Pin this post to the top of the live feed</span>
+        </label>
+
         <button type="submit" class="btn-primary" id="publish-btn">Publish to Live Board</button>
       </form>
 
       <div class="status" id="status-msg"></div>
     </main>
+
+    <section class="card" id="profile-card" style="display: none;">
+      <h2 class="section-title">Member Profile Badge &amp; Bio</h2>
+      <form id="profile-form">
+        <div class="row-2">
+          <div class="field">
+            <label for="avatar-select">Badge Avatar</label>
+            <select id="avatar-select">
+              <option value="✨">✨ Sparkle</option>
+              <option value="🛡️">🛡️ Shield</option>
+              <option value="👑">👑 Crown</option>
+              <option value="🔥">🔥 Flame</option>
+              <option value="💻">💻 Dev</option>
+              <option value="❤️">❤️ Heart</option>
+              <option value="⭐">⭐ Star</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bio-input">1-Line Bio / Status</label>
+            <input id="bio-input" type="text" maxlength="110" placeholder="e.g., Building web apps • SJDM" />
+          </div>
+        </div>
+        <button type="submit" class="btn-ghost" id="save-profile-btn">Save Profile</button>
+      </form>
+      <div class="status" id="profile-status"></div>
+    </section>
+
+    <section class="card" id="admin-panel" style="display: none;">
+      <h2 class="section-title">Admin Control Center</h2>
+      <div id="admin-summary" class="identity-bar" style="margin-bottom: 12px;">Loading admin overview...</div>
+      <div class="admin-grid">
+        <div class="sub-box">
+          <h4>Admin Invite Code Slots</h4>
+          <div id="admin-invites-list"></div>
+        </div>
+        <div class="sub-box">
+          <h4>Recent Board Audit Log</h4>
+          <div id="admin-logs-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="founder-panel" style="display: none;">
+      <h2 class="section-title">Founder Command Center (Exclusive Access)</h2>
+      <div id="founder-summary" class="identity-bar" style="margin-bottom: 12px;">Loading Founder vault...</div>
+      <div class="status" id="founder-status" style="margin-bottom: 12px;"></div>
+
+      <div class="admin-grid">
+        <div class="sub-box">
+          <h4>Pending Admin Registration Requests</h4>
+          <div id="founder-pending-requests"></div>
+        </div>
+
+        <div class="sub-box">
+          <h4>Registered Admins, Devices &amp; 6-Digit PINs</h4>
+          <div id="founder-admins-list"></div>
+        </div>
+
+        <div class="sub-box">
+          <h4>Who Used Admin Role &amp; Devices</h4>
+          <div id="founder-admin-usage"></div>
+        </div>
+
+        <div class="sub-box">
+          <h4>All Registered Users &amp; Devices</h4>
+          <div id="founder-users-list"></div>
+        </div>
+
+        <div class="sub-box">
+          <h4>Login &amp; Session Logs</h4>
+          <div id="founder-login-logs"></div>
+        </div>
+
+        <div class="sub-box">
+          <h4>Change Special Founder Password</h4>
+          <form id="founder-password-form">
+            <div class="row-3">
+              <div class="field" style="margin-bottom:10px;">
+                <label for="current-founder-pw">Current Password</label>
+                <input id="current-founder-pw" type="password" required />
+              </div>
+              <div class="field" style="margin-bottom:10px;">
+                <label for="new-founder-pw">New Password (8+ chars)</label>
+                <input id="new-founder-pw" type="password" minlength="8" required />
+              </div>
+              <div class="field" style="margin-bottom:10px;">
+                <label for="confirm-founder-pw">Confirm New Password</label>
+                <input id="confirm-founder-pw" type="password" minlength="8" required />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary btn-small">Update Founder Password</button>
+          </form>
+          <div class="status" id="founder-pw-status"></div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -216,17 +442,37 @@
     const publishBtn = document.getElementById("publish-btn");
     const identityEl = document.getElementById("publisher-identity");
     const permissionEl = document.getElementById("publisher-permission");
+    const founderStatusEl = document.getElementById("founder-status");
 
-    function setStatus(msg, isOk = false) {
-      statusMsg.textContent = msg || "";
-      statusMsg.className = isOk ? "status ok" : "status";
+    let currentRole = "Guest";
+
+    function getAuthHeaders(includeJson = true) {
+      const token = sessionStorage.getItem("samsuspulse_token") || "";
+      return {
+        ...(includeJson ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      };
+    }
+
+    function setStatus(msg, isOk = false, el = statusMsg) {
+      el.textContent = msg || "";
+      el.className = isOk ? "status ok" : "status";
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     async function checkSession() {
-      const token = sessionStorage.getItem("samsuspulse_token");
       try {
         const res = await fetch("/api/auth/me", {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
+          credentials: "include",
+          headers: getAuthHeaders(false)
         });
         if (!res.ok) {
           window.location.replace("/login.html");
@@ -256,12 +502,324 @@
       }
     }
 
+    async function loadAdminOverview() {
+      try {
+        const res = await fetch("/api/admin/overview", {
+          credentials: "include",
+          headers: getAuthHeaders(false)
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById("admin-summary").textContent =
+          `Admins: ${data.registeredAdminsCount}/${data.maxAdmins} (${data.slotsRemaining} slot(s) remaining)`;
+
+        const canReleaseSlot = currentRole.toLowerCase() === "founder";
+        const invitesList = document.getElementById("admin-invites-list");
+        invitesList.innerHTML = (data.inviteStatuses || [])
+          .map((inv) => {
+            const claimInfo = inv.claimedBy
+              ? ` — <strong>${escapeHtml(inv.claimedBy)}</strong> (<em>${escapeHtml(inv.device || "This Device")}</em>)`
+              : "";
+            const releaseBtn = inv.used && canReleaseSlot
+              ? `<button type="button" class="btn-ghost btn-small" data-release-slot="${escapeHtml(inv.slot)}">Release</button>`
+              : "";
+            return `
+              <div class="list-item">
+                <span>${escapeHtml(inv.label)}${claimInfo}</span>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span style="color:${inv.used ? "#fca5a5" : "#86efac"};">${
+                    inv.used ? "Used" : "Available"
+                  }</span>
+                  ${releaseBtn}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        document.querySelectorAll("[data-release-slot]").forEach((btn) => {
+          btn.onclick = async () => {
+            const slot = btn.getAttribute("data-release-slot");
+            const ok = window.confirm(`Release Invite Slot #${slot} so it becomes Available again?`);
+            if (!ok) return;
+            try {
+              const res = await fetch(`/api/founder/invite-slots/${encodeURIComponent(slot)}/release`, {
+                method: "POST",
+                credentials: "include",
+                headers: getAuthHeaders(true)
+              });
+              const result = await res.json().catch(() => ({}));
+              setStatus(
+                result.message || result.error || `Invite Slot #${slot} released.`,
+                res.ok,
+                founderStatusEl
+              );
+              await loadAdminOverview();
+              await loadFounderOverview();
+            } catch {
+              setStatus("Network error while releasing invite slot.", false, founderStatusEl);
+            }
+          };
+        });
+
+        const logsList = document.getElementById("admin-logs-list");
+        const logs = data.auditLogs || [];
+        logsList.innerHTML = logs.length
+          ? logs
+              .map(
+                (l) => `
+                  <div class="list-item">
+                    <span><strong>${escapeHtml(l.actor)}</strong>: ${escapeHtml(l.action)} ${
+                      l.target ? `<em>(${escapeHtml(l.target)})</em>` : ""
+                    }</span>
+                    <span style="color:var(--muted);">${escapeHtml(l.timestamp || "")}</span>
+                  </div>
+                `
+              )
+              .join("")
+          : '<div class="list-item"><span style="color:var(--muted);">No audit entries yet.</span></div>';
+      } catch {}
+    }
+
+    async function loadFounderOverview() {
+      try {
+        const res = await fetch("/api/founder/overview", {
+          credentials: "include",
+          headers: getAuthHeaders(false)
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById("founder-summary").textContent =
+          `Founder: ${data.founderName} • Total Registered Users: ${data.totalRegisteredUsers} • Admins: ${data.registeredAdminsCount}/${data.maxAdmins}`;
+
+        const pendingEl = document.getElementById("founder-pending-requests");
+        const pendingList = data.pendingAdminRequests || [];
+        pendingEl.innerHTML = pendingList.length
+          ? pendingList
+              .map(
+                (r) => `
+                  <div class="list-item">
+                    <div>
+                      <strong>${escapeHtml(r.name)}</strong> • Device: <em>${escapeHtml(r.device || "This Device")}</em> • Slot #${escapeHtml(r.inviteSlot || "?")}
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                      <button type="button" class="btn-primary btn-small" data-approve-req="${escapeHtml(r.id)}">Approve</button>
+                      <button type="button" class="btn-danger btn-small" data-decline-req="${escapeHtml(r.id)}">Decline</button>
+                    </div>
+                  </div>
+                `
+              )
+              .join("")
+          : '<div class="list-item"><span style="color:var(--muted);">No pending Admin registration requests.</span></div>';
+
+        const adminsEl = document.getElementById("founder-admins-list");
+        const adminsList = data.admins || [];
+        adminsEl.innerHTML = adminsList.length
+          ? adminsList
+              .map(
+                (a) => `
+                  <div class="list-item">
+                    <div>
+                      <strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "This Device")}</em> • PIN: <span class="pin-chip">${escapeHtml(a.adminPin)}</span>
+                    </div>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <input type="text" maxlength="6" placeholder="6-digit" class="inline-pin-input" data-pin-input="${escapeHtml(a.id)}" />
+                      <button type="button" class="btn-ghost btn-small" data-set-pin="${escapeHtml(a.id)}">Set PIN</button>
+                      <button type="button" class="btn-ghost btn-small" data-gen-pin="${escapeHtml(a.id)}">Random PIN</button>
+                      <button type="button" class="btn-danger btn-small" data-del-admin="${escapeHtml(a.id)}">Delete</button>
+                    </div>
+                  </div>
+                `
+              )
+              .join("")
+          : '<div class="list-item"><span style="color:var(--muted);">No registered Admins.</span></div>';
+
+        const usageEl = document.getElementById("founder-admin-usage");
+        const usageList = data.adminUsage || [];
+        usageEl.innerHTML = usageList.length
+          ? usageList
+              .slice(0, 20)
+              .map(
+                (u) => `
+                  <div class="list-item">
+                    <span><strong>${escapeHtml(u.adminName)}</strong> used Admin on <em>${escapeHtml(u.device || "This Device")}</em></span>
+                    <span style="color:var(--muted);">${escapeHtml(
+                      u.usedAt ? new Date(u.usedAt).toLocaleString() : ""
+                    )}</span>
+                  </div>
+                `
+              )
+              .join("")
+          : '<div class="list-item"><span style="color:var(--muted);">No Admin sign-in history recorded yet.</span></div>';
+
+        const usersEl = document.getElementById("founder-users-list");
+        const usersList = data.users || [];
+        usersEl.innerHTML = usersList.length
+          ? usersList
+              .map(
+                (u) => `
+                  <div class="list-item">
+                    <span>${escapeHtml(u.avatar || "✨")} <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.role)}) • Device: <em>${escapeHtml(u.device || "This Device")}</em></span>
+                    <span style="color:var(--muted);">${escapeHtml(
+                      u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never logged in"
+                    )}</span>
+                  </div>
+                `
+              )
+              .join("")
+          : '<div class="list-item"><span style="color:var(--muted);">No registered users yet.</span></div>';
+
+        const loginLogsEl = document.getElementById("founder-login-logs");
+        const loginLogs = data.loginLogs || [];
+        loginLogsEl.innerHTML = loginLogs.length
+          ? loginLogs
+              .slice(0, 25)
+              .map(
+                (l) => `
+                  <div class="list-item">
+                    <span><strong>${escapeHtml(l.name)}</strong> (${escapeHtml(l.role)}) • ${escapeHtml(l.event)} on <em>${escapeHtml(l.device || "This Device")}</em></span>
+                    <span style="color:var(--muted);">${escapeHtml(l.timestamp || "")}</span>
+                  </div>
+                `
+              )
+              .join("")
+          : '<div class="list-item"><span style="color:var(--muted);">No login logs yet.</span></div>';
+
+        founderPanelBindActions();
+      } catch {}
+    }
+
+    function founderPanelBindActions() {
+      document.querySelectorAll("[data-approve-req]").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute("data-approve-req");
+          const res = await fetch(`/api/founder/admin-requests/${encodeURIComponent(id)}/approve`, {
+            method: "POST",
+            credentials: "include",
+            headers: getAuthHeaders(true)
+          });
+          const data = await res.json().catch(() => ({}));
+          setStatus(data.message || data.error || "", res.ok, founderStatusEl);
+          await loadFounderOverview();
+          await loadAdminOverview();
+        };
+      });
+
+      document.querySelectorAll("[data-decline-req]").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute("data-decline-req");
+          const res = await fetch(`/api/founder/admin-requests/${encodeURIComponent(id)}/decline`, {
+            method: "POST",
+            credentials: "include",
+            headers: getAuthHeaders(true)
+          });
+          const data = await res.json().catch(() => ({}));
+          setStatus(data.message || data.error || "", res.ok, founderStatusEl);
+          await loadFounderOverview();
+        };
+      });
+
+      document.querySelectorAll("[data-set-pin]").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute("data-set-pin");
+          const input = document.querySelector(`[data-pin-input="${CSS.escape(id)}"]`);
+          const pin = input ? input.value.trim() : "";
+          const res = await fetch(`/api/founder/admins/${encodeURIComponent(id)}/pin`, {
+            method: "POST",
+            credentials: "include",
+            headers: getAuthHeaders(true),
+            body: JSON.stringify({ pin })
+          });
+          const data = await res.json().catch(() => ({}));
+          setStatus(data.message || data.error || "", res.ok, founderStatusEl);
+          await loadFounderOverview();
+        };
+      });
+
+      document.querySelectorAll("[data-gen-pin]").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute("data-gen-pin");
+          const res = await fetch(`/api/founder/admins/${encodeURIComponent(id)}/pin`, {
+            method: "POST",
+            credentials: "include",
+            headers: getAuthHeaders(true),
+            body: JSON.stringify({})
+          });
+          const data = await res.json().catch(() => ({}));
+          setStatus(data.message || data.error || "", res.ok, founderStatusEl);
+          await loadFounderOverview();
+        };
+      });
+
+      document.querySelectorAll("[data-del-admin]").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute("data-del-admin");
+          const release = window.confirm("Delete this Admin registration? Click OK to delete.");
+          if (!release) return;
+          const freeSlot = window.confirm("Also free their used Admin invite code slot so it can be reused?");
+          try {
+            const res = await fetch(
+              `/api/founder/admins/${encodeURIComponent(id)}?releaseInvite=${freeSlot ? "true" : "false"}`,
+              {
+                method: "DELETE",
+                credentials: "include",
+                headers: getAuthHeaders(true)
+              }
+            );
+            const data = await res.json().catch(() => ({}));
+            setStatus(
+              res.ok ? `Removed Admin "${data.deletedAdmin}".` : data.error || "Failed to delete Admin.",
+              res.ok,
+              founderStatusEl
+            );
+            await loadFounderOverview();
+            await loadAdminOverview();
+          } catch {
+            setStatus("Network error while deleting Admin registration.", false, founderStatusEl);
+          }
+        };
+      });
+    }
+
+    document.getElementById("founder-password-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pwStatus = document.getElementById("founder-pw-status");
+      setStatus("", false, pwStatus);
+
+      const currentPassword = document.getElementById("current-founder-pw").value;
+      const newPassword = document.getElementById("new-founder-pw").value;
+      const confirmPassword = document.getElementById("confirm-founder-pw").value;
+
+      if (newPassword !== confirmPassword) {
+        setStatus("New password and confirmation do not match.", false, pwStatus);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/auth/change-founder-password", {
+          method: "POST",
+          credentials: "include",
+          headers: getAuthHeaders(true),
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+        const data = await res.json().catch(() => ({}));
+        setStatus(data.message || data.error || "Unable to update password.", res.ok, pwStatus);
+        if (res.ok) {
+          document.getElementById("founder-password-form").reset();
+        }
+      } catch {
+        setStatus("Network error while updating Founder password.", false, pwStatus);
+      }
+    });
+
     document.getElementById("signout-btn").addEventListener("click", async () => {
-      const token = sessionStorage.getItem("samsuspulse_token");
       try {
         await fetch("/api/auth/logout", {
           method: "POST",
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
+          credentials: "include",
+          headers: getAuthHeaders(false)
         });
       } catch {}
       sessionStorage.removeItem("samsuspulse_user");
@@ -275,22 +833,22 @@
 
       const title = document.getElementById("title").value.trim();
       const content = document.getElementById("content").value.trim();
+      const category = document.getElementById("category").value;
+      const pinned = Boolean(document.getElementById("pin-post-checkbox")?.checked);
+
       if (!title || !content) {
         setStatus("Please enter both a title and message content.");
         return;
       }
 
       publishBtn.disabled = true;
-      const token = sessionStorage.getItem("samsuspulse_token");
 
       try {
         const res = await fetch("/api/posts", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({ title, content })
+          credentials: "include",
+          headers: getAuthHeaders(true),
+          body: JSON.stringify({ title, content, category, pinned })
         });
         const data = await res.json();
         if (!res.ok) {
@@ -309,22 +867,71 @@
       }
     });
 
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const profileStatus = document.getElementById("profile-status");
+      setStatus("", false, profileStatus);
+
+      const avatar = document.getElementById("avatar-select").value;
+      const bio = document.getElementById("bio-input").value.trim();
+
+      try {
+        const res = await fetch("/api/auth/profile", {
+          method: "PATCH",
+          credentials: "include",
+          headers: getAuthHeaders(true),
+          body: JSON.stringify({ avatar, bio })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setStatus(data.error || "Unable to update profile.", false, profileStatus);
+          return;
+        }
+        if (data.user) {
+          sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
+          identityEl.textContent = `Posting as ${data.user.avatar} ${data.user.name} (${data.user.role})`;
+        }
+        setStatus("Profile badge and bio saved!", true, profileStatus);
+      } catch {
+        setStatus("Network error while saving profile.", false, profileStatus);
+      }
+    });
+
     (async () => {
       const user = await checkSession();
       if (!user) return;
 
       const role = String(user.role || "Guest").trim();
+      currentRole = role;
       const name = String(user.name || "Guest").trim();
-      identityEl.textContent = `Posting as ${name} (${role})`;
+      const avatar = String(
+        user.avatar || (role.toLowerCase() === "founder" ? "👑" : role.toLowerCase() === "admin" ? "🛡️" : "✨")
+      );
+      identityEl.textContent = `Posting as ${role.toLowerCase() === "guest" ? "" : `${avatar} `}${name} (${role})`;
 
       if (role.toLowerCase() === "guest") {
         permissionEl.textContent = "Guests have read-only access";
         publishBtn.disabled = true;
-        setStatus("Guest accounts cannot publish posts. Sign out and sign in as a Member or Admin.");
+        setStatus("Guest accounts cannot publish posts. Sign out and sign in as a Member, Admin, or Founder.");
       } else {
         permissionEl.textContent = "Publishing enabled";
+        const profileCard = document.getElementById("profile-card");
+        profileCard.style.display = "block";
+        document.getElementById("avatar-select").value = avatar;
+        document.getElementById("bio-input").value = String(user.bio || "");
       }
-      
+
+      if (role.toLowerCase() === "admin" || role.toLowerCase() === "founder") {
+        document.getElementById("pin-option-row").style.display = "flex";
+        document.getElementById("admin-panel").style.display = "block";
+        await loadAdminOverview();
+      }
+
+      if (role.toLowerCase() === "founder") {
+        document.getElementById("founder-panel").style.display = "block";
+        await loadFounderOverview();
+      }
+
       document.body.style.display = "";
     })();
   </script>
