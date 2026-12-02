@@ -824,6 +824,7 @@ app.get("/api/founder/overview", async (req, res) => {
       role: "Admin",
       device: a.device || claim?.device || "This Device",
       adminPin: ensuredPin,
+      passwordUpdatedAt: a.passwordUpdatedAt || a.createdAt || null,
       slot: claim?.slot || null,
       lastLoginAt: a.lastLoginAt || a.createdAt || null
     };
@@ -855,6 +856,49 @@ app.get("/api/founder/overview", async (req, res) => {
     adminUsage: (data.adminUsage || []).slice(0, 100),
     loginLogs: (data.loginLogs || []).slice(0, 100),
     auditLogs: (data.auditLogs || []).slice(0, 100)
+  });
+});
+
+app.post("/api/founder/admins/:id/password", async (req, res) => {
+  const auth = await getAuthenticatedUser(req);
+  if (!auth || !isFounderRole(auth.user.role)) {
+    return res.status(403).json({ error: "Only the Founder can set or reset Admin passwords." });
+  }
+
+  const newPassword = String(req.body?.password || req.body?.newPassword || "");
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: "Personal Admin password must be at least 6 characters." });
+  }
+
+  const targetId = String(req.params.id || "").trim();
+  const data = await loadData();
+  const adminIdx = data.users.findIndex(
+    (u) =>
+      isAdminRole(u.role) &&
+      (String(u.id || "") === targetId || nameKey(u.name) === nameKey(targetId))
+  );
+  if (adminIdx === -1) {
+    return res.status(404).json({ error: "Admin account not found." });
+  }
+
+  data.users[adminIdx].passwordHash = hashPassword(newPassword);
+  data.users[adminIdx].passwordUpdatedAt = new Date().toISOString();
+  appendAuditLog(
+    data,
+    auth.user.name,
+    "Founder",
+    `Reset personal Admin password for "${data.users[adminIdx].name}"`,
+    data.users[adminIdx].device || "This Device"
+  );
+  await saveData(data);
+
+  return res.json({
+    message: `Personal Admin password updated for ${data.users[adminIdx].name}.`,
+    admin: {
+      id: data.users[adminIdx].id,
+      name: data.users[adminIdx].name,
+      passwordUpdatedAt: data.users[adminIdx].passwordUpdatedAt
+    }
   });
 });
 
@@ -938,6 +982,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
     passwordHash: pendingReq.passwordHash,
     adminPin: assignedPin,
     createdAt: userIdx >= 0 ? data.users[userIdx].createdAt : new Date().toISOString(),
+    passwordUpdatedAt: new Date().toISOString(),
     lastLoginAt: null
   };
 
