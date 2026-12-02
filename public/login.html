@@ -79,13 +79,6 @@
       margin-bottom: 6px;
     }
 
-    .field-note {
-      margin-top: 6px;
-      font-size: 0.78rem;
-      color: var(--gold);
-      line-height: 1.4;
-    }
-
     select,
     input {
       width: 100%;
@@ -393,7 +386,6 @@
     const loginForm = document.getElementById("login-form");
     const roleSelect = document.getElementById("role");
     const nameInput = document.getElementById("name");
-    const founderCaseNote = document.getElementById("founder-case-note");
     const deviceInput = document.getElementById("device");
     const adminPwField = document.getElementById("admin-pw-field");
     const adminPwLabel = document.getElementById("admin-pw-label");
@@ -466,8 +458,6 @@
       const role = roleSelect.value;
       const isFounder = role === "Founder";
       const isAdmin = role === "Admin";
-
-      founderCaseNote.style.display = isFounder ? "block" : "none";
 
       if (isFounder) {
         nameInput.value = "";
