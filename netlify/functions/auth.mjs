@@ -5,11 +5,18 @@ export function hashPassword(password) {
 }
 
 export function canDeletePost(post, requester = {}) {
-  const role = String(requester.role || "").toLowerCase();
+  const req = requester ?? {};
+  const role = String(req.role || "").trim().toLowerCase();
   if (role === "admin" || role === "moderator") {
     return true;
   }
-  const reqName = String(requester.name || requester.username || "").trim().toLowerCase();
-  const postAuthor = String(post.author || "").trim().toLowerCase();
-  return Boolean(reqName && postAuthor && reqName === postAuthor);
+
+  const postAuthor = String(post?.author || "").trim().toLowerCase();
+  if (!postAuthor) return false;
+
+  const requesterNames = [req.name, req.username]
+    .map((name) => String(name || "").trim().toLowerCase())
+    .filter(Boolean);
+
+  return requesterNames.includes(postAuthor);
 }

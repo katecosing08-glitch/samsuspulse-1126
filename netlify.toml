@@ -1,15 +1,6 @@
-<<<<<<< HEAD
 [build]
   publish = "public"
   functions = "netlify/functions"
 
 [dev]
   publish = "public"
-=======
-[build]
-  publish = "public"
-  functions = "netlify/functions"
-
-[dev]
-  publish = "public"
->>>>>>> 536864a (Update SamsusPulse auth, role rules, and publisher)

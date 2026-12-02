@@ -7,247 +7,256 @@
   <style>
     :root {
       --bg: #0a0a0c;
-      --card: rgba(22, 22, 28, 0.88);
+      --surface: rgba(22, 22, 28, 0.9);
       --crimson: #dc143c;
       --wine: #800020;
       --gold: #f5c542;
       --text: #f4f4f6;
       --muted: #9ca3af;
-      --border: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
 
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at top right, #2b0711, var(--bg) 55%);
+      background: radial-gradient(circle at top right, #2b0711, var(--bg) 58%);
       color: var(--text);
-      padding: 24px;
+      padding: 28px 20px 60px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
     }
 
     .topbar {
-      max-width: 820px;
-      margin: 0 auto 24px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 24px;
       display: flex;
-      justify-content: space-between;
+      flex-wrap: wrap;
       align-items: center;
-      padding: 16px 22px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      backdrop-filter: blur(12px);
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
     }
 
-    .brand {
-      font-size: 1.25rem;
+    .brand-title {
+      font-size: 1.2rem;
       font-weight: 800;
-      letter-spacing: 0.5px;
     }
 
-    .brand span { color: var(--crimson); }
-    .brand small { color: var(--gold); font-size: 0.78rem; margin-left: 8px; text-transform: uppercase; }
+    .brand-title span.pulse {
+      color: var(--crimson);
+    }
 
-    .nav-actions { display: flex; gap: 10px; }
-
-    .btn {
-      padding: 10px 16px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
+    .brand-title span.tag {
+      color: var(--muted);
+      font-size: 0.82rem;
       font-weight: 600;
-      font-size: 0.9rem;
+      letter-spacing: 1.4px;
+      margin-left: 6px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button,
+    a.btn-link {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
       cursor: pointer;
       text-decoration: none;
-      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-
-    .btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
 
     .btn-primary {
       background: linear-gradient(135deg, var(--crimson), var(--wine));
-      border: none;
       color: #fff;
-      box-shadow: 0 6px 20px rgba(220, 20, 60, 0.35);
     }
 
-    .btn-primary:hover:not(:disabled) { opacity: 0.92; color: #fff; }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-
-    .publisher-card {
-      max-width: 820px;
-      margin: 0 auto;
-      background: var(--card);
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      color: var(--text);
     }
 
-    h1 { font-size: 1.5rem; margin-bottom: 6px; }
-    .subtitle { color: var(--muted); font-size: 0.92rem; margin-bottom: 24px; }
-
-    .author-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: rgba(245, 197, 66, 0.1);
-      border: 1px solid rgba(245, 197, 66, 0.3);
+    .btn-ghost:hover {
+      border-color: var(--gold);
       color: var(--gold);
-      font-size: 0.85rem;
-      margin-bottom: 20px;
     }
 
-    .form-group { margin-bottom: 18px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
 
-    input, textarea {
+    .identity-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(245, 197, 66, 0.08);
+      border: 1px solid rgba(245, 197, 66, 0.25);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 0.88rem;
+      color: var(--gold);
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    input,
+    textarea {
       width: 100%;
-      padding: 13px 15px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: rgba(10, 10, 12, 0.8);
+      background: rgba(12, 12, 16, 0.85);
       color: var(--text);
       font-size: 0.95rem;
-      outline: none;
+      padding: 12px 14px;
     }
 
-    input:focus, textarea:focus { border-color: var(--crimson); }
-    input:disabled, textarea:disabled { opacity: 0.55; cursor: not-allowed; }
-    textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
 
     .status {
       margin-top: 14px;
       font-size: 0.9rem;
-      min-height: 22px;
+      line-height: 1.45;
+      color: #ff859b;
+    }
+
+    .status.ok {
+      color: #86efac;
     }
   </style>
 </head>
 <body style="display: none;">
-  <header class="topbar">
-    <div class="brand">Samsus<span>Pulse</span> <small>// Publisher</small></div>
-    <div class="nav-actions">
-      <a href="/index.html" class="btn">← Back to Dashboard</a>
-      <button type="button" id="logoutBtn" class="btn">Sign Out</button>
-    </div>
-  </header>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand-title">
+        Samsus<span class="pulse">Pulse</span> <span class="tag">// PUBLISHER</span>
+      </div>
+      <div class="actions">
+        <a href="/index.html" class="btn-ghost btn-link">Back to Dashboard</a>
+        <button type="button" class="btn-ghost" id="signout-btn">Sign Out</button>
+      </div>
+    </header>
 
-  <main class="publisher-card">
-    <h1>Live Board Publisher</h1>
-    <p class="subtitle">Compose and broadcast an official update to the SamsusPulse live dashboard.</p>
-
-    <div class="author-badge" id="authorInfo">Viewing as Guest</div>
-
-    <form id="publishForm">
-      <div class="form-group">
-        <label for="postTitle">Announcement / Post Title</label>
-        <input type="text" id="postTitle" placeholder="Enter headline..." required />
+    <main class="card">
+      <div class="identity-bar">
+        <span id="publisher-identity">Checking account...</span>
+        <span id="publisher-permission">Members &amp; Admins only</span>
       </div>
 
-      <div class="form-group">
-        <label for="postContent">Message Content</label>
-        <textarea id="postContent" placeholder="Write your announcement or update here..." required></textarea>
-      </div>
+      <form id="publish-form">
+        <div class="field">
+          <label for="title">Announcement Title</label>
+          <input id="title" name="title" type="text" maxlength="140" placeholder="Enter post title" required />
+        </div>
 
-      <button type="submit" class="btn btn-primary" id="submitBtn">Publish to Live Board</button>
-      <div class="status" id="statusMsg"></div>
-    </form>
-  </main>
+        <div class="field">
+          <label for="content">Message Content</label>
+          <textarea id="content" name="content" maxlength="4000" placeholder="Write your update for the live board..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary" id="publish-btn">Publish to Live Board</button>
+      </form>
+
+      <div class="status" id="status-msg"></div>
+    </main>
+  </div>
 
   <script>
-    localStorage.removeItem("samsuspulse_user");
-    localStorage.removeItem("samsuspulse_token");
+    const statusMsg = document.getElementById("status-msg");
+    const publishBtn = document.getElementById("publish-btn");
+    const identityEl = document.getElementById("publisher-identity");
+    const permissionEl = document.getElementById("publisher-permission");
 
-    var titleInput = document.getElementById("postTitle");
-    var contentInput = document.getElementById("postContent");
-    var submitBtn = document.getElementById("submitBtn");
-    var statusEl = document.getElementById("statusMsg");
-    var authorInfoEl = document.getElementById("authorInfo");
-
-    function redirectToLogin() {
-      sessionStorage.removeItem("samsuspulse_user");
-      sessionStorage.removeItem("samsuspulse_token");
-      window.location.replace("/login.html");
+    function setStatus(msg, isOk = false) {
+      statusMsg.textContent = msg || "";
+      statusMsg.className = isOk ? "status ok" : "status";
     }
 
-    function applyPublisherIdentity(user) {
-      const role = String(user?.role || "Guest").trim();
-      const roleLower = role.toLowerCase();
-      const name = String(user?.name || (roleLower === "guest" ? "Guest" : "")).trim();
-
-      if (!name) {
-        redirectToLogin();
-        return;
-      }
-
-      if (roleLower === "guest") {
-        authorInfoEl.textContent = `Viewing as ${name} (Guest — Read Only)`;
-        titleInput.disabled = true;
-        contentInput.disabled = true;
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Guests Cannot Publish";
-        statusEl.style.color = "#f5c542";
-        statusEl.textContent = "Guest accounts can browse the board only. Sign in as a Member or Admin to publish.";
-      } else {
-        authorInfoEl.textContent = `Publishing as ${name} (${role})`;
-        titleInput.disabled = false;
-        contentInput.disabled = false;
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Publish to Live Board";
-        statusEl.textContent = "";
-      }
-
-      document.body.style.display = "";
-    }
-
-    async function initPublisherSession() {
-      const raw = sessionStorage.getItem("samsuspulse_user");
-      if (!raw) {
-        redirectToLogin();
-        return;
-      }
-
-      let localUser = null;
-      try {
-        localUser = JSON.parse(raw);
-      } catch {
-        redirectToLogin();
-        return;
-      }
-
-      if (!localUser || !localUser.name || !localUser.role) {
-        redirectToLogin();
-        return;
-      }
-
-      applyPublisherIdentity(localUser);
-
+    async function checkSession() {
       const token = sessionStorage.getItem("samsuspulse_token");
       try {
         const res = await fetch("/api/auth/me", {
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          window.location.replace("/login.html");
+          return null;
+        }
         const data = await res.json();
         if (!data.authenticated || !data.user) {
-          redirectToLogin();
-          return;
+          sessionStorage.removeItem("samsuspulse_user");
+          sessionStorage.removeItem("samsuspulse_token");
+          window.location.replace("/login.html");
+          return null;
         }
         sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
-        applyPublisherIdentity(data.user);
+        return data.user;
       } catch {
-        // Keep current session UI if offline/unreachable
+        const cached = sessionStorage.getItem("samsuspulse_user");
+        if (!cached) {
+          window.location.replace("/login.html");
+          return null;
+        }
+        try {
+          return JSON.parse(cached);
+        } catch {
+          window.location.replace("/login.html");
+          return null;
+        }
       }
     }
 
-    document.getElementById("logoutBtn").addEventListener("click", async () => {
+    document.getElementById("signout-btn").addEventListener("click", async () => {
       const token = sessionStorage.getItem("samsuspulse_token");
       try {
         await fetch("/api/auth/logout", {
@@ -255,24 +264,24 @@
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
       } catch {}
-      redirectToLogin();
+      sessionStorage.removeItem("samsuspulse_user");
+      sessionStorage.removeItem("samsuspulse_token");
+      window.location.replace("/login.html");
     });
 
-    document.getElementById("publishForm").addEventListener("submit", async (e) => {
+    document.getElementById("publish-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const title = titleInput.value.trim();
-      const content = contentInput.value.trim();
-      const token = sessionStorage.getItem("samsuspulse_token");
+      setStatus("");
 
-      const currentUser = JSON.parse(sessionStorage.getItem("samsuspulse_user") || "null");
-      if (String(currentUser?.role || "").toLowerCase() === "guest") {
-        applyPublisherIdentity(currentUser);
+      const title = document.getElementById("title").value.trim();
+      const content = document.getElementById("content").value.trim();
+      if (!title || !content) {
+        setStatus("Please enter both a title and message content.");
         return;
       }
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Publishing...";
-      statusEl.textContent = "";
+      publishBtn.disabled = true;
+      const token = sessionStorage.getItem("samsuspulse_token");
 
       try {
         const res = await fetch("/api/posts", {
@@ -283,31 +292,41 @@
           },
           body: JSON.stringify({ title, content })
         });
-
         const data = await res.json();
-        if (res.status === 401) {
-          redirectToLogin();
+        if (!res.ok) {
+          setStatus(data.error || "Unable to publish post.");
+          publishBtn.disabled = false;
           return;
         }
-        if (!res.ok) {
-          throw new Error(data.error || "Failed to publish.");
-        }
 
-        statusEl.style.color = "#4ade80";
-        statusEl.textContent = "Published! Redirecting to Dashboard...";
+        setStatus("Published! Redirecting to dashboard...", true);
         setTimeout(() => {
           window.location.replace("/index.html");
-        }, 700);
-      } catch (err) {
-        statusEl.style.color = "#f87171";
-        statusEl.textContent = err.message;
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Publish to Live Board";
+        }, 450);
+      } catch {
+        setStatus("Network error while publishing post.");
+        publishBtn.disabled = false;
       }
     });
 
-    initPublisherSession();
+    (async () => {
+      const user = await checkSession();
+      if (!user) return;
+
+      const role = String(user.role || "Guest").trim();
+      const name = String(user.name || "Guest").trim();
+      identityEl.textContent = `Posting as ${name} (${role})`;
+
+      if (role.toLowerCase() === "guest") {
+        permissionEl.textContent = "Guests have read-only access";
+        publishBtn.disabled = true;
+        setStatus("Guest accounts cannot publish posts. Sign out and sign in as a Member or Admin.");
+      } else {
+        permissionEl.textContent = "Publishing enabled";
+      }
+
+      document.body.style.display = "";
+    })();
   </script>
 </body>
 </html>
->>>>>>> 536864a (Update SamsusPulse auth, role rules, and publisher)

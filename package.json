@@ -1,5 +1,5 @@
 {
-  "name": "samsuspulse",
+  "name": "SamsusPulse",
   "version": "1.0.0",
   "description": "SamsusPulse live community board and announcement dashboard with Express.js",
   "main": "server.js",
@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@netlify/blobs": "^8.1.0",
+    "dotenv": "^16.4.5",
     "express": "^4.21.2",
     "nodemailer": "^10.6.1"
   }
