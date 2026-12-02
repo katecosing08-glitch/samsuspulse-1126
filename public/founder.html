@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SamsusPulse // Founder Command Center</title>
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --surface: rgba(22, 22, 28, 0.9);
+      --crimson: #dc143c;
+      --wine: #800020;
+      --gold: #f5c542;
+      --text: #f4f4f6;
+      --muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #2b0711, var(--bg) 55%);
+      color: var(--text);
+      padding: 28px 20px 60px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .brand-title span.pulse {
+      color: var(--crimson);
+    }
+
+    .brand-title span.tag {
+      color: var(--gold);
+      font-size: 0.8rem;
+      letter-spacing: 1.2px;
+      margin-left: 8px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    a.btn-link,
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--crimson), var(--wine));
+      color: #fff;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .panel h1 {
+      font-size: 1.3rem;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+
+    .summary-strip {
+      background: rgba(245, 197, 66, 0.1);
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      color: var(--gold);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .subcard {
+      background: rgba(12, 12, 16, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+
+    .subcard h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .list-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.9rem;
+    }
+
+    .list-row:last-child {
+      border-bottom: none;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .err {
+      color: #ff859b;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body style="display: none;">
+  <div class="container">
+    <header class="topbar">
+      <div class="brand-title">
+        Samsus<span class="pulse">Pulse</span> <span class="tag">// FOUNDER COMMAND CENTER</span>
+      </div>
+      <div class="actions">
+        <a href="/index.html" class="btn-link btn-ghost">Dashboard</a>
+        <a href="/publisher.html" class="btn-link btn-ghost">Publisher</a>
+        <button type="button" class="btn-ghost" id="refresh-founder-btn">Refresh</button>
+        <button type="button" class="btn-primary" id="signout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <div id="founder-error" class="err" style="display: none;"></div>
+
+    <section class="panel">
+      <h1>Founder Command Center (Exclusive Access)</h1>
+      <div class="summary-strip" id="founder-summary">Loading Founder overview...</div>
+
+      <div class="subcard">
+        <h2>Pending Admin Registration Requests</h2>
+        <div id="pending-admins-list" class="muted">Loading...</div>
+      </div>
+
+      <div class="subcard">
+        <h2>Registered Admins, Devices &amp; Personal Admin Passwords</h2>
+        <div id="registered-admins-list" class="muted">Loading...</div>
+      </div>
+
+      <div class="subcard">
+        <h2>Personal Admin Password Change Records</h2>
+        <div id="password-changes-list" class="muted">Loading...</div>
+      </div>
+
+      <div class="subcard">
+        <h2>Who Used Admin Role &amp; Devices</h2>
+        <div id="admin-usage-list" class="muted">Loading...</div>
+      </div>
+
+      <div class="subcard">
+        <h2>All Registered Users &amp; Devices</h2>
+        <div id="all-users-list" class="muted">Loading...</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getTokenHeaders() {
+      const token = sessionStorage.getItem("samsuspulse_token");
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    async function enforceFounderSession() {
+      const raw = sessionStorage.getItem("samsuspulse_user");
+      if (!raw) {
+        window.location.replace("/login.html");
+        return false;
+      }
+      try {
+        const res = await fetch("/api/auth/me", {
+          credentials: "include",
+          headers: getTokenHeaders()
+        });
+        const data = await res.json().catch(() => ({}));
+        const role = String(data?.user?.role || "").toLowerCase();
+        if (!res.ok || !data.authenticated || role !== "founder") {
+          window.location.replace("/index.html");
+          return false;
+        }
+        sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
+        return true;
+      } catch {
+        window.location.replace("/index.html");
+        return false;
+      }
+    }
+
+    function renderRows(containerId, items, formatter, emptyText) {
+      const el = document.getElementById(containerId);
+      if (!Array.isArray(items) || items.length === 0) {
+        el.innerHTML = `<div class="muted">${escapeHtml(emptyText)}</div>`;
+        return;
+      }
+      el.innerHTML = items.map((item) => `<div class="list-row">${formatter(item)}</div>`).join("");
+    }
+
+    async function loadFounderOverview() {
+      const errEl = document.getElementById("founder-error");
+      errEl.style.display = "none";
+      try {
+        const res = await fetch("/api/founder/overview", {
+          credentials: "include",
+          headers: getTokenHeaders()
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.error || "Unable to load Founder overview.";
+          errEl.style.display = "block";
+          return;
+        }
+
+        const founderName = data.founderName || "Samantha Kate Lumbre";
+        const users = Array.isArray(data.users) ? data.users : [];
+        const admins = Array.isArray(data.admins) ? data.admins : [];
+        const maxAdmins = data.maxAdmins ?? 5;
+        const pendingAdmins = Array.isArray(data.pendingAdminRequests) ? data.pendingAdminRequests : [];
+        const pwChanges = Array.isArray(data.passwordChangeRecords) ? data.passwordChangeRecords : [];
+        const adminUsage = Array.isArray(data.adminUsageLogs) ? data.adminUsageLogs : [];
+
+        document.getElementById("founder-summary").textContent =
+          `Founder: ${founderName} • Total Registered Users: ${users.length} • Admins: ${admins.length}/${maxAdmins}`;
+
+        renderRows(
+          "pending-admins-list",
+          pendingAdmins,
+          (r) => `<span><strong>${escapeHtml(r.name)}</strong> • Device: <em>${escapeHtml(r.device)}</em></span><span class="muted">${escapeHtml(r.timestamp || "")}</span>`,
+          "No pending Admin registration requests."
+        );
+
+        renderRows(
+          "registered-admins-list",
+          admins,
+          (a) => `<span><strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "N/A")}</em> • Password: <code>${escapeHtml(a.password || "Set")}</code></span><span class="muted">${escapeHtml(a.updatedAt || "")}</span>`,
+          "No registered Admins."
+        );
+
+        renderRows(
+          "password-changes-list",
+          pwChanges,
+          (p) => `<span><strong>${escapeHtml(p.adminName || p.name)}</strong> • Device: <em>${escapeHtml(p.device || "N/A")}</em></span><span class="muted">${escapeHtml(p.timestamp || "")}</span>`,
+          "No personal Admin password change records yet."
+        );
+
+        renderRows(
+          "admin-usage-list",
+          adminUsage,
+          (u) => `<span><strong>${escapeHtml(u.name)}</strong> • Device: <em>${escapeHtml(u.device || "N/A")}</em></span><span class="muted">${escapeHtml(u.timestamp || "")}</span>`,
+          "No Admin sign-in history recorded yet."
+        );
+
+        renderRows(
+          "all-users-list",
+          users,
+          (usr) => `<span><strong>${escapeHtml(usr.name)}</strong> (${escapeHtml(usr.role)}) • Device: <em>${escapeHtml(usr.device || "This Device")}</em></span><span class="muted">${escapeHtml(usr.lastSeen || usr.timestamp || "")}</span>`,
+          "No registered users yet."
+        );
+      } catch {
+        errEl.textContent = "Network error loading Founder overview.";
+        errEl.style.display = "block";
+      }
+    }
+
+    document.getElementById("refresh-founder-btn").addEventListener("click", loadFounderOverview);
+    document.getElementById("signout-btn").addEventListener("click", async () => {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "include",
+          headers: getTokenHeaders()
+        });
+      } catch {}
+      sessionStorage.removeItem("samsuspulse_user");
+      sessionStorage.removeItem("samsuspulse_token");
+      window.location.replace("/login.html");
+    });
+
+    (async () => {
+      const ok = await enforceFounderSession();
+      if (!ok) return;
+      document.body.style.display = "";
+      await loadFounderOverview();
+    })();
+  </script>
+</body>
+</html>
