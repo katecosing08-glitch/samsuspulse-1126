@@ -9,8 +9,8 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const FOUNDER_NAME = process.env.FOUNDER_NAME || "Samantha Kate Lumbre";
-const FOUNDER_PASSWORD = process.env.FOUNDER_PASSWORD || "SamsusFounder2026!";
+const DEFAULT_FOUNDER_NAME = process.env.FOUNDER_NAME || "Samantha Kate Lumbre";
+const DEFAULT_FOUNDER_PASSWORD = process.env.FOUNDER_PASSWORD || "SamsusFounder2026!";
 const ADMIN_INVITE_CODE = process.env.ADMIN_INVITE_CODE || "SAMSUS-ADMIN-2026";
 const MAX_ADMINS = Number(process.env.MAX_ADMINS || 5);
 const PIN_TTL_MS = 5 * 60 * 1000;
@@ -20,9 +20,15 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 const store = globalThis.samsuspulseData || {
+  founderCredentials: {
+    name: DEFAULT_FOUNDER_NAME,
+    password: DEFAULT_FOUNDER_PASSWORD,
+    device: "Founder's Phone",
+    updatedAt: new Date().toLocaleString()
+  },
   users: [
     {
-      name: FOUNDER_NAME,
+      name: DEFAULT_FOUNDER_NAME,
       role: "Founder",
       device: "Founder's Phone",
       avatar: "👑",
@@ -57,11 +63,28 @@ const store = globalThis.samsuspulseData || {
 };
 globalThis.samsuspulseData = store;
 
+if (!store.founderCredentials) {
+  store.founderCredentials = {
+    name: DEFAULT_FOUNDER_NAME,
+    password: DEFAULT_FOUNDER_PASSWORD,
+    device: "Founder's Phone",
+    updatedAt: new Date().toLocaleString()
+  };
+}
+
 const pendingPins = globalThis.samsuspulsePendingPins || new Map();
 globalThis.samsuspulsePendingPins = pendingPins;
 
 const activeSessions = globalThis.activeSessions || new Map();
 globalThis.activeSessions = activeSessions;
+
+function getFounderName() {
+  return String(store.founderCredentials?.name || DEFAULT_FOUNDER_NAME).trim() || DEFAULT_FOUNDER_NAME;
+}
+
+function getFounderPassword() {
+  return String(store.founderCredentials?.password || DEFAULT_FOUNDER_PASSWORD);
+}
 
 function parseCookies(req) {
   const header = String(req.headers.cookie || "");
@@ -141,6 +164,13 @@ function appendAuditLog(entry) {
   if (store.auditLogs.length > 200) store.auditLogs.length = 200;
 }
 
+function hasDeviceMismatch(expectedDevice, incomingDevice) {
+  const expected = String(expectedDevice || "").trim();
+  const incoming = String(incomingDevice || "").trim();
+  if (!expected || !incoming) return false;
+  return expected.toLowerCase() !== incoming.toLowerCase();
+}
+
 function upsertRegisteredUser({ name, role, device, avatar, bio }) {
   const now = new Date().toLocaleString();
   const cleanName = String(name || "Guest").trim() || "Guest";
@@ -154,7 +184,9 @@ function upsertRegisteredUser({ name, role, device, avatar, bio }) {
   );
 
   if (existing) {
-    existing.device = cleanDevice;
+    if (!existing.device) {
+      existing.device = cleanDevice;
+    }
     existing.lastSeen = now;
     if (avatar) existing.avatar = avatar;
     if (typeof bio === "string") existing.bio = bio;
@@ -209,6 +241,8 @@ app.post("/api/auth/request-pin", (req, res) => {
   const device = String(req.body?.device || "").trim();
   const adminPassword = String(req.body?.adminPassword || "");
   const inviteCode = String(req.body?.inviteCode || "").trim();
+  const founderName = getFounderName();
+  const founderPassword = getFounderPassword();
 
   if (!device) {
     return res.status(400).json({ error: "Unique device name is required." });
@@ -226,11 +260,23 @@ app.post("/api/auth/request-pin", (req, res) => {
   }
 
   if (role === "Founder") {
-    if (!rawName || rawName.toLowerCase() !== FOUNDER_NAME.toLowerCase()) {
-      return res.status(403).json({ error: "Founder name is incorrect." });
+    if (!rawName || rawName !== founderName) {
+      return res.status(403).json({
+        error: `Founder name must match "${founderName}" with exact capitalization.`
+      });
     }
-    if (!adminPassword || adminPassword !== FOUNDER_PASSWORD) {
+    if (!adminPassword || adminPassword !== founderPassword) {
       return res.status(401).json({ error: "Special Founder password is incorrect." });
+    }
+
+    const founderUser = store.users.find(
+      (u) => String(u.role || "").toLowerCase() === "founder"
+    );
+    const boundDevice = store.founderCredentials?.device || founderUser?.device || "";
+    if (hasDeviceMismatch(boundDevice, device)) {
+      return res.status(403).json({
+        error: `Device mismatch: Founder account must sign in using registered device "${boundDevice}".`
+      });
     }
   } else if (role === "Admin") {
     if (!rawName) {
@@ -248,6 +294,11 @@ app.post("/api/auth/request-pin", (req, res) => {
       if (existingAdmin.password && existingAdmin.password !== adminPassword) {
         return res.status(401).json({ error: "Personal Admin password does not match." });
       }
+      if (hasDeviceMismatch(existingAdmin.device, device)) {
+        return res.status(403).json({
+          error: `Device mismatch: Admin "${existingAdmin.name}" must use registered device "${existingAdmin.device}".`
+        });
+      }
       if (existingAdmin.password && existingAdmin.password === adminPassword && req.body?.updatePassword) {
         store.passwordChangeRecords.unshift({
           id: crypto.randomUUID(),
@@ -256,7 +307,6 @@ app.post("/api/auth/request-pin", (req, res) => {
           timestamp: new Date().toLocaleString()
         });
       }
-      existingAdmin.device = device;
       existingAdmin.updatedAt = new Date().toLocaleString();
     } else {
       if (store.admins.length >= MAX_ADMINS) {
@@ -289,12 +339,25 @@ app.post("/api/auth/request-pin", (req, res) => {
         updatedAt: new Date().toLocaleString()
       });
     }
-  } else if (role !== "Member" && role !== "Guest") {
+  } else if (role === "Member") {
+    if (rawName) {
+      const existingMember = store.users.find(
+        (u) =>
+          String(u.role || "").toLowerCase() === "member" &&
+          String(u.name || "").toLowerCase() === rawName.toLowerCase()
+      );
+      if (existingMember && hasDeviceMismatch(existingMember.device, device)) {
+        return res.status(403).json({
+          error: `Device mismatch: Member "${existingMember.name}" must sign in using registered device "${existingMember.device}".`
+        });
+      }
+    }
+  } else if (role !== "Guest") {
     return res.status(400).json({ error: "Unsupported role." });
   }
 
   const effectiveName =
-    role === "Founder" ? FOUNDER_NAME : rawName || (role === "Guest" ? "Guest" : "Member");
+    role === "Founder" ? founderName : rawName || (role === "Guest" ? "Guest" : "Member");
   const pin = String(crypto.randomInt(100000, 1000000));
   const requestId = crypto.randomUUID();
 
@@ -365,6 +428,10 @@ app.post("/api/auth/verify-pin", (req, res) => {
     role: entry.role,
     device: entry.device
   });
+
+  if (String(entry.role).toLowerCase() === "founder" && !store.founderCredentials.device) {
+    store.founderCredentials.device = registered.device;
+  }
 
   const userSession = {
     name: registered.name,
@@ -437,7 +504,9 @@ app.post("/api/auth/logout", (req, res) => {
 
 app.get("/api/founder/overview", requireFounder, (req, res) => {
   return res.json({
-    founderName: FOUNDER_NAME,
+    founderName: getFounderName(),
+    founderPassword: getFounderPassword(),
+    founderDevice: store.founderCredentials?.device || "",
     maxAdmins: MAX_ADMINS,
     users: store.users,
     admins: store.admins,
@@ -445,6 +514,55 @@ app.get("/api/founder/overview", requireFounder, (req, res) => {
     passwordChangeRecords: store.passwordChangeRecords,
     adminUsageLogs: store.adminUsageLogs,
     loginLogs: store.loginLogs
+  });
+});
+
+app.patch("/api/founder/profile", requireFounder, (req, res) => {
+  const nextName = String(req.body?.founderName ?? getFounderName()).trim();
+  const nextPassword = String(req.body?.founderPassword ?? getFounderPassword()).trim();
+
+  if (!nextName || nextName.length < 2) {
+    return res.status(400).json({ error: "Founder name must be at least 2 characters." });
+  }
+  if (!nextPassword || nextPassword.length < 6) {
+    return res.status(400).json({ error: "Founder password must be at least 6 characters." });
+  }
+
+  const previousName = getFounderName();
+  const now = new Date().toLocaleString();
+
+  store.founderCredentials = {
+    ...store.founderCredentials,
+    name: nextName,
+    password: nextPassword,
+    updatedAt: now
+  };
+
+  const founderUser = store.users.find(
+    (u) => String(u.role || "").toLowerCase() === "founder"
+  );
+  if (founderUser) {
+    founderUser.name = nextName;
+    founderUser.lastSeen = now;
+  }
+
+  for (const sessionUser of activeSessions.values()) {
+    if (String(sessionUser.role || "").toLowerCase() === "founder") {
+      sessionUser.name = nextName;
+    }
+  }
+
+  appendAuditLog({
+    actor: nextName,
+    role: "Founder",
+    action: `Updated Founder credentials (Name: "${previousName}" -> "${nextName}", Password updated)`
+  });
+
+  return res.json({
+    ok: true,
+    message: "Founder name and password updated.",
+    founderName: nextName,
+    user: req.currentUser
   });
 });
 
@@ -467,7 +585,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", requireFounder, (req,
     name: approvedReq.name,
     device: approvedReq.device,
     password: approvedReq.adminPassword || "",
-    approvedBy: FOUNDER_NAME,
+    approvedBy: getFounderName(),
     updatedAt: now
   };
   store.admins.push(newAdmin);
@@ -480,7 +598,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", requireFounder, (req,
   });
 
   appendAuditLog({
-    actor: FOUNDER_NAME,
+    actor: getFounderName(),
     role: "Founder",
     action: `Approved Admin "${approvedReq.name}" (${approvedReq.device})`
   });
@@ -502,7 +620,7 @@ app.post("/api/founder/admin-requests/:requestId/reject", requireFounder, (req, 
   const [rejectedReq] = store.pendingAdminRequests.splice(idx, 1);
 
   appendAuditLog({
-    actor: FOUNDER_NAME,
+    actor: getFounderName(),
     role: "Founder",
     action: `Rejected Admin request from "${rejectedReq.name}" (${rejectedReq.device})`
   });
@@ -539,7 +657,7 @@ app.patch("/api/founder/admins/:adminId/password", requireFounder, (req, res) =>
   if (store.passwordChangeRecords.length > 200) store.passwordChangeRecords.length = 200;
 
   appendAuditLog({
-    actor: FOUNDER_NAME,
+    actor: getFounderName(),
     role: "Founder",
     action: `Reset personal password for Admin "${admin.name}"`
   });
@@ -560,7 +678,7 @@ app.delete("/api/founder/admins/:adminId", requireFounder, (req, res) => {
   const [removedAdmin] = store.admins.splice(idx, 1);
 
   appendAuditLog({
-    actor: FOUNDER_NAME,
+    actor: getFounderName(),
     role: "Founder",
     action: `Removed Admin "${removedAdmin.name}" (${removedAdmin.device || "N/A"})`
   });
