@@ -390,7 +390,7 @@ export default async function handler(req) {
           403
         );
       }
-
+      
       state.posts.splice(idx, 1);
       await saveState(state);
 
