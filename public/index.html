@@ -549,11 +549,12 @@
         Samsus<span class="pulse">Pulse</span> <span class="tag">// DASHBOARD</span>
       </div>
       <div class="actions">
-        <!-- Shown ONLY when signed in as Founder -->
         <a href="/founder.html" class="btn-link btn-founder" id="founder-cmd-btn" style="display: none;">
           👑 Founder Command Center
         </a>
-        <a href="/publisher.html" class="btn-link btn-primary" id="publisher-link">+ Live Board Publisher</a>
+        <a href="/publisher.html" class="btn-link btn-primary" id="publisher-link" style="display: none;">
+          + Live Board Publisher
+        </a>
         <button type="button" class="btn-ghost" id="refresh-btn">Refresh</button>
         <button type="button" class="btn-ghost" id="auth-action-btn">Sign Out</button>
       </div>
@@ -643,12 +644,16 @@
           return { name: "Guest", role: "Guest", avatar: "👤", bio: "", isSignedIn: false };
         }
         const role = String(parsed.role).trim();
+        const roleLower = role.toLowerCase();
         return {
           name: String(parsed.name).trim(),
           role,
-          avatar: String(parsed.avatar || (role.toLowerCase() === "founder" ? "👑" : role.toLowerCase() === "admin" ? "🛡️" : "✨")),
+          avatar: String(
+            parsed.avatar ||
+              (roleLower === "founder" ? "👑" : roleLower === "admin" ? "🛡️" : "✨")
+          ),
           bio: String(parsed.bio || ""),
-          isSignedIn: role.toLowerCase() !== "guest"
+          isSignedIn: roleLower !== "guest"
         };
       } catch {
         sessionStorage.removeItem("samsuspulse_user");
@@ -661,21 +666,25 @@
     let currentIdentity = readSessionUser();
 
     function applyIdentityUI() {
-      const badgePrefix = currentIdentity.isSignedIn ? `${currentIdentity.avatar} ` : "";
+      const roleLower = String(currentIdentity.role || "").trim().toLowerCase();
+      const isGuest = !currentIdentity.isSignedIn || roleLower === "guest";
+      const isFounder = currentIdentity.isSignedIn && roleLower === "founder";
+
+      const badgePrefix = !isGuest ? `${currentIdentity.avatar} ` : "";
       document.getElementById("member-name").textContent = `${badgePrefix}${currentIdentity.name}`;
       document.getElementById("member-role").textContent = currentIdentity.role;
 
       const founderCmdBtn = document.getElementById("founder-cmd-btn");
       if (founderCmdBtn) {
-        const isFounder =
-          currentIdentity.isSignedIn &&
-          String(currentIdentity.role || "").trim().toLowerCase() === "founder";
         founderCmdBtn.style.display = isFounder ? "inline-flex" : "none";
       }
 
-      const authBtn = document.getElementById("auth-action-btn");
       const publisherLink = document.getElementById("publisher-link");
+      if (publisherLink) {
+        publisherLink.style.display = isGuest ? "none" : "inline-flex";
+      }
 
+      const authBtn = document.getElementById("auth-action-btn");
       const hasSession = Boolean(sessionStorage.getItem("samsuspulse_user"));
       if (hasSession) {
         authBtn.textContent = "Sign Out";
@@ -691,9 +700,6 @@
           sessionStorage.removeItem("samsuspulse_token");
           window.location.replace("/login.html");
         };
-      }
-      if (!currentIdentity.isSignedIn) {
-        publisherLink.title = "Sign in as a Member or Admin to publish";
       }
     }
 
@@ -713,12 +719,16 @@
         }
 
         const role = String(data.user.role || "Member").trim();
+        const roleLower = role.toLowerCase();
         currentIdentity = {
           name: String(data.user.name || "Member").trim(),
           role,
-          avatar: String(data.user.avatar || (role.toLowerCase() === "founder" ? "👑" : role.toLowerCase() === "admin" ? "🛡️" : "✨")),
+          avatar: String(
+            data.user.avatar ||
+              (roleLower === "founder" ? "👑" : roleLower === "admin" ? "🛡️" : "✨")
+          ),
           bio: String(data.user.bio || ""),
-          isSignedIn: role.toLowerCase() !== "guest"
+          isSignedIn: roleLower !== "guest"
         };
         sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
         applyIdentityUI();
