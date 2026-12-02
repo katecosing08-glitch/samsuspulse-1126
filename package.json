@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@netlify/blobs": "^8.1.0",
-    "dotenv": "^16.4.5",
+    "dotenv": "^16.6.1",
     "express": "^4.21.2",
     "nodemailer": "^10.6.1"
   }
