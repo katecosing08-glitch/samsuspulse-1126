@@ -69,6 +69,7 @@
 
     .actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       align-items: center;
     }
@@ -311,6 +312,7 @@
         Samsus<span class="pulse">Pulse</span> <span class="tag">// PUBLISHER</span>
       </div>
       <div class="actions">
+        <button type="button" class="btn-ghost" id="refresh-page-data-btn">↻ Refresh Data</button>
         <a href="/index.html" class="btn-ghost btn-link">Back to Dashboard</a>
         <button type="button" class="btn-ghost" id="signout-btn">Sign Out</button>
       </div>
@@ -540,7 +542,7 @@
         invitesList.innerHTML = (data.inviteStatuses || [])
           .map((inv) => {
             const claimInfo = inv.claimedBy
-              ? ` — <strong>${escapeHtml(inv.claimedBy)}</strong> (<em>${escapeHtml(inv.device || "This Device")}</em>)`
+              ? ` — <strong>${escapeHtml(inv.claimedBy)}</strong> (<em>${escapeHtml(inv.device || "Unassigned Device")}</em>)`
               : "";
             const releaseBtn = inv.used && canReleaseSlot
               ? `<button type="button" class="btn-ghost btn-small" data-release-slot="${escapeHtml(inv.slot)}">Release</button>`
@@ -623,7 +625,7 @@
                 (r) => `
                   <div class="list-item">
                     <div>
-                      <strong>${escapeHtml(r.name)}</strong> • Device: <em>${escapeHtml(r.device || "This Device")}</em> • Slot #${escapeHtml(r.inviteSlot || "?")}
+                      <strong>${escapeHtml(r.name)}</strong> • Device: <em>${escapeHtml(r.device || "Unassigned Device")}</em> • Slot #${escapeHtml(r.inviteSlot || "?")}
                     </div>
                     <div style="display:flex;gap:6px;">
                       <button type="button" class="btn-primary btn-small" data-approve-req="${escapeHtml(r.id)}">Approve</button>
@@ -656,7 +658,7 @@
                   <div class="list-item">
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                       <strong>${escapeHtml(a.name)}</strong>
-                      <span>• Device: <em>${escapeHtml(a.device || "This Device")}</em></span>
+                      <span>• Device: <em>${escapeHtml(a.device || "Unassigned Device")}</em></span>
                       <span>• Admin Pass: <span class="pw-chip" data-pw-badge="${escapeHtml(adminKey)}">${displayPassword}</span></span>
                       <button type="button" class="btn-eye" data-toggle-pw="${escapeHtml(adminKey)}" title="Toggle personal Admin password visibility">${eyeIcon}</button>
                       <span style="color:var(--muted);">• Updated: ${escapeHtml(pwUpdated)}</span>
@@ -684,7 +686,7 @@
                     <span>
                       <strong>${escapeHtml(log.adminName)}</strong> (${escapeHtml(log.mode)}) •
                       Pass: <span class="pw-chip">${pwLabel}</span>
-                      • by <em>${escapeHtml(log.changedBy)}</em> (${escapeHtml(log.device || "This Device")})
+                      • by <em>${escapeHtml(log.changedBy)}</em> (${escapeHtml(log.device || "Unassigned Device")})
                     </span>
                     <span style="color:var(--muted);">${escapeHtml(log.timestamp || "")}</span>
                   </div>
@@ -701,7 +703,7 @@
               .map(
                 (u) => `
                   <div class="list-item">
-                    <span><strong>${escapeHtml(u.adminName)}</strong> used Admin on <em>${escapeHtml(u.device || "This Device")}</em></span>
+                    <span><strong>${escapeHtml(u.adminName)}</strong> used Admin on <em>${escapeHtml(u.device || "Unassigned Device")}</em></span>
                     <span style="color:var(--muted);">${escapeHtml(
                       u.usedAt ? new Date(u.usedAt).toLocaleString() : ""
                     )}</span>
@@ -718,7 +720,7 @@
               .map(
                 (u) => `
                   <div class="list-item">
-                    <span>${escapeHtml(u.avatar || "✨")} <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.role)}) • Device: <em>${escapeHtml(u.device || "This Device")}</em></span>
+                    <span>${escapeHtml(u.avatar || "✨")} <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.role)}) • Device: <em>${escapeHtml(u.device || "Unassigned Device")}</em></span>
                     <span style="color:var(--muted);">${escapeHtml(
                       u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never logged in"
                     )}</span>
@@ -736,7 +738,7 @@
               .map(
                 (l) => `
                   <div class="list-item">
-                    <span><strong>${escapeHtml(l.name)}</strong> (${escapeHtml(l.role)}) • ${escapeHtml(l.event)} on <em>${escapeHtml(l.device || "This Device")}</em></span>
+                    <span><strong>${escapeHtml(l.name)}</strong> (${escapeHtml(l.role)}) • ${escapeHtml(l.event)} on <em>${escapeHtml(l.device || "Unassigned Device")}</em></span>
                     <span style="color:var(--muted);">${escapeHtml(l.timestamp || "")}</span>
                   </div>
                 `
@@ -746,6 +748,37 @@
 
         founderPanelBindActions(adminsList);
       } catch {}
+    }
+
+    async function refreshPanelData() {
+      const refreshBtn = document.getElementById("refresh-page-data-btn");
+      if (refreshBtn) refreshBtn.disabled = true;
+      try {
+        const user = await checkSession();
+        if (!user) return;
+        const role = String(user.role || "Guest").trim();
+        currentRole = role;
+        const name = String(user.name || "Guest").trim();
+        const avatar = String(
+          user.avatar || (role.toLowerCase() === "founder" ? "👑" : role.toLowerCase() === "admin" ? "🛡️" : "✨")
+        );
+        identityEl.textContent = `Posting as ${role.toLowerCase() === "guest" ? "" : `${avatar} `}${name} (${role})`;
+
+        if (role.toLowerCase() !== "guest") {
+          document.getElementById("avatar-select").value = avatar;
+          document.getElementById("bio-input").value = String(user.bio || "");
+        }
+
+        if (role.toLowerCase() === "admin" || role.toLowerCase() === "founder") {
+          await loadAdminOverview();
+        }
+        if (role.toLowerCase() === "founder") {
+          await loadFounderOverview();
+        }
+        setStatus(`Refreshed at ${new Date().toLocaleTimeString()} (no full page reload).`, true);
+      } finally {
+        if (refreshBtn) refreshBtn.disabled = false;
+      }
     }
 
     function founderPanelBindActions(adminsList = []) {
@@ -851,6 +884,10 @@
         };
       });
     }
+
+    document.getElementById("refresh-page-data-btn").addEventListener("click", async () => {
+      await refreshPanelData();
+    });
 
     document.getElementById("founder-password-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
