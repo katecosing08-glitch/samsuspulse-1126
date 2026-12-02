@@ -122,6 +122,16 @@
       background: rgba(245, 197, 66, 0.08);
     }
 
+    .btn-founder {
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.24), rgba(245, 197, 66, 0.1));
+      border: 1px solid rgba(245, 197, 66, 0.65);
+      color: var(--gold);
+    }
+
+    .btn-founder:hover {
+      background: rgba(245, 197, 66, 0.25);
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -539,6 +549,10 @@
         Samsus<span class="pulse">Pulse</span> <span class="tag">// DASHBOARD</span>
       </div>
       <div class="actions">
+        <!-- Shown ONLY when signed in as Founder -->
+        <a href="/founder.html" class="btn-link btn-founder" id="founder-cmd-btn" style="display: none;">
+          👑 Founder Command Center
+        </a>
         <a href="/publisher.html" class="btn-link btn-primary" id="publisher-link">+ Live Board Publisher</a>
         <button type="button" class="btn-ghost" id="refresh-btn">Refresh</button>
         <button type="button" class="btn-ghost" id="auth-action-btn">Sign Out</button>
@@ -632,7 +646,7 @@
         return {
           name: String(parsed.name).trim(),
           role,
-          avatar: String(parsed.avatar || (role.toLowerCase() === "admin" ? "🛡️" : "✨")),
+          avatar: String(parsed.avatar || (role.toLowerCase() === "founder" ? "👑" : role.toLowerCase() === "admin" ? "🛡️" : "✨")),
           bio: String(parsed.bio || ""),
           isSignedIn: role.toLowerCase() !== "guest"
         };
@@ -650,6 +664,14 @@
       const badgePrefix = currentIdentity.isSignedIn ? `${currentIdentity.avatar} ` : "";
       document.getElementById("member-name").textContent = `${badgePrefix}${currentIdentity.name}`;
       document.getElementById("member-role").textContent = currentIdentity.role;
+
+      const founderCmdBtn = document.getElementById("founder-cmd-btn");
+      if (founderCmdBtn) {
+        const isFounder =
+          currentIdentity.isSignedIn &&
+          String(currentIdentity.role || "").trim().toLowerCase() === "founder";
+        founderCmdBtn.style.display = isFounder ? "inline-flex" : "none";
+      }
 
       const authBtn = document.getElementById("auth-action-btn");
       const publisherLink = document.getElementById("publisher-link");
@@ -694,7 +716,7 @@
         currentIdentity = {
           name: String(data.user.name || "Member").trim(),
           role,
-          avatar: String(data.user.avatar || (role.toLowerCase() === "admin" ? "🛡️" : "✨")),
+          avatar: String(data.user.avatar || (role.toLowerCase() === "founder" ? "👑" : role.toLowerCase() === "admin" ? "🛡️" : "✨")),
           bio: String(data.user.bio || ""),
           isSignedIn: role.toLowerCase() !== "guest"
         };
@@ -713,7 +735,9 @@
     }
 
     function isAdminUser() {
-      return currentIdentity.isSignedIn && String(currentIdentity.role).toLowerCase() === "admin";
+      if (!currentIdentity.isSignedIn) return false;
+      const r = String(currentIdentity.role).toLowerCase();
+      return r === "admin" || r === "founder";
     }
 
     function canDelete(post) {
