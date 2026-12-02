@@ -279,6 +279,21 @@
       padding: 2px 8px;
       border-radius: 6px;
       font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .btn-eye {
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-eye:hover {
+      border-color: var(--gold);
+      color: var(--gold);
     }
 
     .inline-pin-input {
@@ -400,8 +415,13 @@
         </div>
 
         <div class="sub-box">
-          <h4>Registered Admins, Passwords, Devices &amp; 6-Digit PINs</h4>
+          <h4>Registered Admins, Devices &amp; Personal 6-Digit PINs</h4>
           <div id="founder-admins-list"></div>
+        </div>
+
+        <div class="sub-box">
+          <h4>6-Digit PIN Change Records</h4>
+          <div id="founder-pin-logs"></div>
         </div>
 
         <div class="sub-box">
@@ -452,6 +472,7 @@
     const founderStatusEl = document.getElementById("founder-status");
 
     let currentRole = "Guest";
+    const revealedPinIds = new Set();
 
     function getAuthHeaders(includeJson = true) {
       const token = sessionStorage.getItem("samsuspulse_token") || "";
@@ -626,18 +647,26 @@
         adminsEl.innerHTML = adminsList.length
           ? adminsList
               .map((a) => {
+                const adminKey = String(a.id || a.name);
+                const isRevealed = revealedPinIds.has(adminKey);
+                const displayPin = isRevealed ? escapeHtml(a.adminPin) : "••••••";
+                const eyeIcon = isRevealed ? "🙈 Hide" : "👁️ Show";
                 const pwUpdated = a.passwordUpdatedAt
                   ? new Date(a.passwordUpdatedAt).toLocaleDateString()
                   : "Set";
                 return `
                   <div class="list-item">
-                    <div>
-                      <strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "This Device")}</em> • PIN: <span class="pin-chip">${escapeHtml(a.adminPin)}</span> • <span style="color:var(--muted);">Pass updated: ${escapeHtml(pwUpdated)}</span>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <strong>${escapeHtml(a.name)}</strong>
+                      <span>• Device: <em>${escapeHtml(a.device || "This Device")}</em></span>
+                      <span>• 6-PIN: <span class="pin-chip" data-pin-badge="${escapeHtml(adminKey)}">${displayPin}</span></span>
+                      <button type="button" class="btn-eye" data-toggle-pin="${escapeHtml(adminKey)}" title="Toggle 6-digit PIN visibility">${eyeIcon}</button>
+                      <span style="color:var(--muted);">• Pass updated: ${escapeHtml(pwUpdated)}</span>
                     </div>
                     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                       <input type="password" minlength="6" placeholder="New Admin pass" class="inline-pw-input" data-pw-input="${escapeHtml(a.id)}" />
                       <button type="button" class="btn-ghost btn-small" data-set-pw="${escapeHtml(a.id)}">Set Pass</button>
-                      <input type="text" maxlength="6" placeholder="6-digit" class="inline-pin-input" data-pin-input="${escapeHtml(a.id)}" />
+                      <input type="text" maxlength="6" placeholder="New 6-PIN" class="inline-pin-input" data-pin-input="${escapeHtml(a.id)}" />
                       <button type="button" class="btn-ghost btn-small" data-set-pin="${escapeHtml(a.id)}">Set PIN</button>
                       <button type="button" class="btn-ghost btn-small" data-gen-pin="${escapeHtml(a.id)}">Random PIN</button>
                       <button type="button" class="btn-danger btn-small" data-del-admin="${escapeHtml(a.id)}">Delete</button>
@@ -647,6 +676,27 @@
               })
               .join("")
           : '<div class="list-item"><span style="color:var(--muted);">No registered Admins.</span></div>';
+
+        const pinLogsEl = document.getElementById("founder-pin-logs");
+        const pinLogs = data.adminPinLogs || [];
+        pinLogsEl.innerHTML = pinLogs.length
+          ? pinLogs
+              .slice(0, 25)
+              .map((log) => {
+                const oldLabel = log.oldPin ? escapeHtml(log.oldPin) : "None";
+                return `
+                  <div class="list-item">
+                    <span>
+                      <strong>${escapeHtml(log.adminName)}</strong> (${escapeHtml(log.mode)}) •
+                      6-PIN: <span class="pin-chip">${oldLabel}</span> → <span class="pin-chip">${escapeHtml(log.newPin)}</span>
+                      • by <em>${escapeHtml(log.changedBy)}</em> (${escapeHtml(log.device || "This Device")})
+                    </span>
+                    <span style="color:var(--muted);">${escapeHtml(log.timestamp || "")}</span>
+                  </div>
+                `;
+              })
+              .join("")
+          : '<div class="list-item"><span style="color:var(--muted);">No 6-digit PIN change records yet.</span></div>';
 
         const usageEl = document.getElementById("founder-admin-usage");
         const usageList = data.adminUsage || [];
@@ -699,11 +749,32 @@
               .join("")
           : '<div class="list-item"><span style="color:var(--muted);">No login logs yet.</span></div>';
 
-        founderPanelBindActions();
+        founderPanelBindActions(adminsList);
       } catch {}
     }
 
-    function founderPanelBindActions() {
+    function founderPanelBindActions(adminsList = []) {
+      const pinByKey = new Map(
+        adminsList.map((a) => [String(a.id || a.name), String(a.adminPin || "")])
+      );
+
+      document.querySelectorAll("[data-toggle-pin]").forEach((btn) => {
+        btn.onclick = () => {
+          const key = btn.getAttribute("data-toggle-pin");
+          const badge = document.querySelector(`[data-pin-badge="${CSS.escape(key)}"]`);
+          const actualPin = pinByKey.get(key) || "";
+          if (revealedPinIds.has(key)) {
+            revealedPinIds.delete(key);
+            if (badge) badge.textContent = "••••••";
+            btn.textContent = "👁️ Show";
+          } else {
+            revealedPinIds.add(key);
+            if (badge) badge.textContent = actualPin;
+            btn.textContent = "🙈 Hide";
+          }
+        };
+      });
+
       document.querySelectorAll("[data-approve-req]").forEach((btn) => {
         btn.onclick = async () => {
           const id = btn.getAttribute("data-approve-req");
@@ -764,6 +835,7 @@
           });
           const data = await res.json().catch(() => ({}));
           setStatus(data.message || data.error || "", res.ok, founderStatusEl);
+          if (res.ok && input) input.value = "";
           await loadFounderOverview();
         };
       });
