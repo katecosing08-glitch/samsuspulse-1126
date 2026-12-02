@@ -166,6 +166,44 @@
       margin-bottom: 10px;
     }
 
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .editor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .editor-field label {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .editor-field input {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(22, 22, 28, 0.95);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    .editor-field input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
     .list-row {
       display: flex;
       flex-wrap: wrap;
@@ -249,6 +287,39 @@
       <div class="summary-strip" id="founder-summary">Loading Founder overview...</div>
 
       <div class="subcard">
+        <h2>Founder Name &amp; Password Editor</h2>
+        <form id="founder-creds-form" autocomplete="off">
+          <div class="editor-grid">
+            <div class="editor-field">
+              <label for="founder-name-input">Founder Name (Exact Case)</label>
+              <input
+                type="text"
+                id="founder-name-input"
+                name="founder_name_editor"
+                autocomplete="off"
+                placeholder="Samantha Kate Lumbre"
+                required
+              />
+            </div>
+            <div class="editor-field">
+              <label for="founder-password-input">Special Founder Password</label>
+              <input
+                type="text"
+                id="founder-password-input"
+                name="founder_password_editor"
+                autocomplete="new-password"
+                placeholder="Enter new Founder password (min 6 chars)"
+                required
+              />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary" id="save-founder-creds-btn">
+            Save Founder Credentials
+          </button>
+        </form>
+      </div>
+
+      <div class="subcard">
         <h2>Pending Admin Registration Requests</h2>
         <div id="pending-admins-list" class="muted">Loading...</div>
       </div>
@@ -281,6 +352,10 @@
   </div>
 
   <script>
+    document.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+    });
+
     function escapeHtml(text) {
       return String(text ?? "")
         .replace(/&/g, "&amp;")
@@ -347,6 +422,48 @@
         return '<span class="event-pill verified">PIN VERIFIED</span>';
       }
       return `<span class="event-pill requested">${escapeHtml(ev || "PIN REQUESTED")}</span>`;
+    }
+
+    async function saveFounderCredentials(e) {
+      e.preventDefault();
+      showFounderError("");
+      showFounderStatus("");
+
+      const founderName = document.getElementById("founder-name-input").value.trim();
+      const founderPassword = document.getElementById("founder-password-input").value.trim();
+
+      if (founderName.length < 2) {
+        showFounderError("Founder name must be at least 2 characters.");
+        return;
+      }
+      if (founderPassword.length < 6) {
+        showFounderError("Founder password must be at least 6 characters.");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/founder/profile", {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            ...getTokenHeaders()
+          },
+          body: JSON.stringify({ founderName, founderPassword })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showFounderError(data.error || "Could not update Founder credentials.");
+          return;
+        }
+        if (data.user) {
+          sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
+        }
+        showFounderStatus(data.message || "Founder credentials updated.");
+        await loadFounderOverview();
+      } catch {
+        showFounderError("Network error while updating Founder credentials.");
+      }
     }
 
     async function decideAdminRequest(requestId, action) {
@@ -446,6 +563,7 @@
         }
 
         const founderName = data.founderName || "Samantha Kate Lumbre";
+        const founderPassword = data.founderPassword || "";
         const users = Array.isArray(data.users) ? data.users : [];
         const admins = Array.isArray(data.admins) ? data.admins : [];
         const maxAdmins = data.maxAdmins ?? 5;
@@ -460,6 +578,9 @@
         const guestLogins = loginLogs.filter(
           (entry) => String(entry?.role || "").trim().toLowerCase() === "guest"
         );
+
+        document.getElementById("founder-name-input").value = founderName;
+        document.getElementById("founder-password-input").value = founderPassword;
 
         document.getElementById("founder-summary").textContent =
           `Founder: ${founderName} • Total Registered Users: ${users.length} • Admins: ${admins.length}/${maxAdmins} • Guest PIN Logs: ${guestLogins.length}`;
@@ -558,6 +679,9 @@
       }
     }
 
+    document
+      .getElementById("founder-creds-form")
+      .addEventListener("submit", saveFounderCredentials);
     document.getElementById("refresh-founder-btn").addEventListener("click", () =>
       loadFounderOverview({ notifyRefresh: true })
     );
