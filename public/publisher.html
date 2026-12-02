@@ -31,7 +31,7 @@
     }
 
     .container {
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
     }
 
@@ -68,6 +68,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
+      align-items: center;
     }
 
     a.btn-link,
@@ -95,10 +96,14 @@
       color: var(--gold);
     }
 
-    .btn-gold {
-      background: rgba(245, 197, 66, 0.14);
-      border: 1px solid rgba(245, 197, 66, 0.45);
+    .btn-founder {
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.24), rgba(245, 197, 66, 0.1));
+      border: 1px solid rgba(245, 197, 66, 0.65);
       color: var(--gold);
+    }
+
+    .btn-founder:hover {
+      background: rgba(245, 197, 66, 0.25);
     }
 
     .btn-primary {
@@ -119,6 +124,26 @@
       border-left-color: var(--gold);
     }
 
+    .session-banner {
+      background: rgba(245, 197, 66, 0.08);
+      border: 1px solid rgba(245, 197, 66, 0.3);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--gold);
+    }
+
+    .session-banner span.muted-right {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
     .card h1,
     .card h2 {
       font-size: 1.15rem;
@@ -126,13 +151,25 @@
       color: #fff;
     }
 
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .field {
       margin-bottom: 14px;
     }
 
-    label {
+    label.field-label {
       display: block;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.8px;
@@ -159,6 +196,25 @@
       border-color: var(--gold);
     }
 
+    .pin-check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--gold);
+      cursor: pointer;
+    }
+
+    .pin-check-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
     .status {
       margin-top: 12px;
       font-size: 0.88rem;
@@ -177,51 +233,77 @@
         Samsus<span class="pulse">Pulse</span> <span class="tag">// PUBLISHER</span>
       </div>
       <div class="actions">
-        <a href="/index.html" class="btn-link btn-ghost">← Dashboard</a>
-        <a href="/founder.html" class="btn-link btn-gold" id="founder-nav-link" style="display: none;">Founder Command Center</a>
+        <!-- Shown ONLY when signed in as Founder -->
+        <a href="/founder.html" class="btn-link btn-founder" id="founder-only-btn" style="display: none;">
+          👑 Founder Command Center
+        </a>
+        <button type="button" class="btn-ghost" id="refresh-data-btn">↻ Refresh Data</button>
+        <a href="/index.html" class="btn-link btn-ghost">Back to Dashboard</a>
         <button type="button" class="btn-ghost" id="signout-btn">Sign Out</button>
       </div>
     </header>
 
     <section class="card">
-      <h1>Publish to Live Community Feed</h1>
+      <div class="session-banner">
+        <span id="posting-as-label">Posting as ✨ Member</span>
+        <span class="muted-right">Publishing enabled</span>
+      </div>
+
       <form id="publish-form">
-        <div class="field">
-          <label for="post-category">Category</label>
-          <select id="post-category">
-            <option value="Announcements">Announcements</option>
-            <option value="General">General</option>
-            <option value="Events">Events</option>
-            <option value="Q&amp;A">Q&amp;A</option>
-          </select>
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="post-title">Announcement Title</label>
+            <input id="post-title" type="text" maxlength="140" placeholder="Enter post title" required />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="post-category">Category Tag</label>
+            <select id="post-category">
+              <option value="General">General</option>
+              <option value="Announcements">Announcements</option>
+              <option value="Events">Events</option>
+              <option value="Q&amp;A">Q&amp;A</option>
+            </select>
+          </div>
         </div>
 
         <div class="field">
-          <label for="post-title">Title</label>
-          <input id="post-title" type="text" maxlength="140" placeholder="Enter announcement or post title" required />
+          <label class="field-label" for="post-content">Message Content</label>
+          <textarea id="post-content" rows="4" maxlength="4000" placeholder="Write your update for the live board..." required></textarea>
         </div>
 
-        <div class="field">
-          <label for="post-content">Message</label>
-          <textarea id="post-content" rows="4" maxlength="4000" placeholder="Write your update..." required></textarea>
-        </div>
+        <label class="pin-check-row" id="pin-option-row" style="display: none;">
+          <input type="checkbox" id="post-pinned" />
+          <span>PIN THIS POST TO THE TOP OF THE LIVE FEED</span>
+        </label>
 
-        <button type="submit" class="btn-primary">Publish Post</button>
+        <button type="submit" class="btn-primary">Publish to Live Board</button>
       </form>
       <div class="status" id="publish-status"></div>
     </section>
 
     <section class="card profile-card">
-      <h2>My Profile Badge &amp; Bio</h2>
+      <h2>Member Profile Badge &amp; Bio</h2>
       <form id="profile-form">
-        <div class="field">
-          <label for="profile-avatar">Badge Emoji</label>
-          <input id="profile-avatar" type="text" maxlength="8" placeholder="✨" />
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="profile-avatar">Badge Avatar</label>
+            <select id="profile-avatar">
+              <option value="✨">✨ Sparkle</option>
+              <option value="👑">👑 Crown</option>
+              <option value="🛡️">🛡️ Shield</option>
+              <option value="🔥">🔥 Flame</option>
+              <option value="⭐">⭐ Star</option>
+              <option value="💬">💬 Chat</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="profile-bio">1-Line Bio / Status</label>
+            <input id="profile-bio" type="text" maxlength="140" placeholder="e.g., Building web apps • SJDM" />
+          </div>
         </div>
-        <div class="field">
-          <label for="profile-bio">Short Bio</label>
-          <input id="profile-bio" type="text" maxlength="140" placeholder="Optional short bio shown on your posts" />
-        </div>
+
         <button type="submit" class="btn-ghost">Save Profile</button>
       </form>
       <div class="status" id="profile-status"></div>
@@ -232,6 +314,34 @@
     function getAuthHeaders() {
       const token = sessionStorage.getItem("samsuspulse_token");
       return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    function applyUserRoleView(user) {
+      const name = String(user?.name || "Member").trim();
+      const role = String(user?.role || "Member").trim();
+      const roleLower = role.toLowerCase();
+      const avatar = String(user?.avatar || (roleLower === "founder" ? "👑" : roleLower === "admin" ? "🛡️" : "✨"));
+
+      document.getElementById("posting-as-label").textContent = `Posting as ${avatar} ${name} (${role})`;
+
+      const avatarSelect = document.getElementById("profile-avatar");
+      const hasOption = Array.from(avatarSelect.options).some((opt) => opt.value === avatar);
+      if (!hasOption && avatar) {
+        const customOpt = document.createElement("option");
+        customOpt.value = avatar;
+        customOpt.textContent = `${avatar} Custom`;
+        avatarSelect.prepend(customOpt);
+      }
+      avatarSelect.value = avatar;
+      document.getElementById("profile-bio").value = String(user?.bio || "");
+
+      // Exclusive Founder button only when role is Founder
+      const founderBtn = document.getElementById("founder-only-btn");
+      founderBtn.style.display = roleLower === "founder" ? "inline-flex" : "none";
+
+      // Pin checkbox for Admin or Founder
+      const pinRow = document.getElementById("pin-option-row");
+      pinRow.style.display = roleLower === "founder" || roleLower === "admin" ? "flex" : "none";
     }
 
     async function initPublisherPage() {
@@ -252,20 +362,14 @@
           return false;
         }
 
-        const role = String(data.user.role || "").trim().toLowerCase();
-        if (role === "guest") {
+        const roleLower = String(data.user.role || "").trim().toLowerCase();
+        if (roleLower === "guest") {
           window.location.replace("/index.html");
           return false;
         }
 
         sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
-        document.getElementById("profile-avatar").value =
-          data.user.avatar || (role === "admin" ? "🛡️" : "✨");
-        document.getElementById("profile-bio").value = data.user.bio || "";
-
-        if (role === "founder") {
-          document.getElementById("founder-nav-link").style.display = "inline-flex";
-        }
+        applyUserRoleView(data.user);
         return true;
       } catch {
         window.location.replace("/login.html");
@@ -279,9 +383,10 @@
       statusEl.className = "status";
       statusEl.textContent = "";
 
-      const category = document.getElementById("post-category").value;
       const title = document.getElementById("post-title").value.trim();
+      const category = document.getElementById("post-category").value;
       const content = document.getElementById("post-content").value.trim();
+      const pinned = Boolean(document.getElementById("post-pinned")?.checked);
 
       try {
         const res = await fetch("/api/posts", {
@@ -291,7 +396,7 @@
             "Content-Type": "application/json",
             ...getAuthHeaders()
           },
-          body: JSON.stringify({ category, title, content })
+          body: JSON.stringify({ title, category, content, pinned })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -299,7 +404,7 @@
           return;
         }
         statusEl.className = "status ok";
-        statusEl.textContent = "Published! Redirecting to dashboard...";
+        statusEl.textContent = "Published to live board! Redirecting...";
         setTimeout(() => window.location.replace("/index.html"), 350);
       } catch {
         statusEl.textContent = "Network error while publishing post.";
@@ -312,7 +417,7 @@
       statusEl.className = "status";
       statusEl.textContent = "";
 
-      const avatar = document.getElementById("profile-avatar").value.trim();
+      const avatar = document.getElementById("profile-avatar").value;
       const bio = document.getElementById("profile-bio").value.trim();
 
       try {
@@ -327,17 +432,25 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          statusEl.textContent = data.error || "Could not update profile.";
+          statusEl.textContent = data.error || "Could not save profile.";
           return;
         }
         if (data.user) {
           sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
+          applyUserRoleView(data.user);
         }
         statusEl.className = "status ok";
-        statusEl.textContent = "Profile saved.";
+        statusEl.textContent = "Profile badge and bio saved.";
       } catch {
         statusEl.textContent = "Network error while saving profile.";
       }
+    });
+
+    document.getElementById("refresh-data-btn").addEventListener("click", async () => {
+      await initPublisherPage();
+      const statusEl = document.getElementById("publish-status");
+      statusEl.className = "status ok";
+      statusEl.textContent = "Session & profile refreshed.";
     });
 
     document.getElementById("signout-btn").addEventListener("click", async () => {
