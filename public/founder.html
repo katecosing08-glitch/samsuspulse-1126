@@ -100,6 +100,22 @@
       color: #fff;
     }
 
+    .btn-approve {
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: #86efac;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
+    .btn-reject {
+      background: rgba(220, 20, 60, 0.18);
+      border: 1px solid rgba(220, 20, 60, 0.5);
+      color: #ff859b;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -146,6 +162,7 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
+      align-items: center;
       gap: 10px;
       padding: 9px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -156,6 +173,12 @@
       border-bottom: none;
     }
 
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
     .muted {
       color: var(--muted);
       font-size: 0.88rem;
@@ -163,6 +186,12 @@
 
     .err {
       color: #ff859b;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .ok {
+      color: #86efac;
       margin-bottom: 14px;
       font-size: 0.9rem;
     }
@@ -183,6 +212,7 @@
     </header>
 
     <div id="founder-error" class="err" style="display: none;"></div>
+    <div id="founder-status" class="ok" style="display: none;"></div>
 
     <section class="panel">
       <h1>Founder Command Center (Exclusive Access)</h1>
@@ -230,6 +260,12 @@
       return token ? { Authorization: `Bearer ${token}` } : {};
     }
 
+    function showFounderStatus(msg) {
+      const el = document.getElementById("founder-status");
+      el.textContent = msg;
+      el.style.display = msg ? "block" : "none";
+    }
+
     async function enforceFounderSession() {
       const raw = sessionStorage.getItem("samsuspulse_user");
       if (!raw) {
@@ -264,6 +300,32 @@
       el.innerHTML = items.map((item) => `<div class="list-row">${formatter(item)}</div>`).join("");
     }
 
+    async function decideAdminRequest(requestId, action) {
+      const errEl = document.getElementById("founder-error");
+      errEl.style.display = "none";
+      try {
+        const res = await fetch(
+          `/api/founder/admin-requests/${encodeURIComponent(requestId)}/${action}`,
+          {
+            method: "POST",
+            credentials: "include",
+            headers: getTokenHeaders()
+          }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.error || `Could not ${action} request.`;
+          errEl.style.display = "block";
+          return;
+        }
+        showFounderStatus(data.message || `Request ${action}d.`);
+        await loadFounderOverview();
+      } catch {
+        errEl.textContent = `Network error while trying to ${action} request.`;
+        errEl.style.display = "block";
+      }
+    }
+
     async function loadFounderOverview() {
       const errEl = document.getElementById("founder-error");
       errEl.style.display = "none";
@@ -283,8 +345,12 @@
         const users = Array.isArray(data.users) ? data.users : [];
         const admins = Array.isArray(data.admins) ? data.admins : [];
         const maxAdmins = data.maxAdmins ?? 5;
-        const pendingAdmins = Array.isArray(data.pendingAdminRequests) ? data.pendingAdminRequests : [];
-        const pwChanges = Array.isArray(data.passwordChangeRecords) ? data.passwordChangeRecords : [];
+        const pendingAdmins = Array.isArray(data.pendingAdminRequests)
+          ? data.pendingAdminRequests
+          : [];
+        const pwChanges = Array.isArray(data.passwordChangeRecords)
+          ? data.passwordChangeRecords
+          : [];
         const adminUsage = Array.isArray(data.adminUsageLogs) ? data.adminUsageLogs : [];
 
         document.getElementById("founder-summary").textContent =
@@ -293,35 +359,56 @@
         renderRows(
           "pending-admins-list",
           pendingAdmins,
-          (r) => `<span><strong>${escapeHtml(r.name)}</strong> • Device: <em>${escapeHtml(r.device)}</em></span><span class="muted">${escapeHtml(r.timestamp || "")}</span>`,
+          (r) => `
+            <span><strong>${escapeHtml(r.name)}</strong> • Device: <em>${escapeHtml(r.device)}</em> <span class="muted">(${escapeHtml(r.timestamp || "")})</span></span>
+            <span class="row-actions">
+              <button type="button" class="btn-approve" data-approve-id="${escapeHtml(r.id)}">Approve</button>
+              <button type="button" class="btn-reject" data-reject-id="${escapeHtml(r.id)}">Reject</button>
+            </span>
+          `,
           "No pending Admin registration requests."
         );
+
+        document.querySelectorAll("[data-approve-id]").forEach((btn) => {
+          btn.addEventListener("click", () =>
+            decideAdminRequest(btn.getAttribute("data-approve-id"), "approve")
+          );
+        });
+        document.querySelectorAll("[data-reject-id]").forEach((btn) => {
+          btn.addEventListener("click", () =>
+            decideAdminRequest(btn.getAttribute("data-reject-id"), "reject")
+          );
+        });
 
         renderRows(
           "registered-admins-list",
           admins,
-          (a) => `<span><strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "N/A")}</em> • Password: <code>${escapeHtml(a.password || "Set")}</code></span><span class="muted">${escapeHtml(a.updatedAt || "")}</span>`,
+          (a) =>
+            `<span><strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "N/A")}</em> • Password: <code>${escapeHtml(a.password || "Set")}</code></span><span class="muted">${escapeHtml(a.updatedAt || "")}</span>`,
           "No registered Admins."
         );
 
         renderRows(
           "password-changes-list",
           pwChanges,
-          (p) => `<span><strong>${escapeHtml(p.adminName || p.name)}</strong> • Device: <em>${escapeHtml(p.device || "N/A")}</em></span><span class="muted">${escapeHtml(p.timestamp || "")}</span>`,
+          (p) =>
+            `<span><strong>${escapeHtml(p.adminName || p.name)}</strong> • Device: <em>${escapeHtml(p.device || "N/A")}</em></span><span class="muted">${escapeHtml(p.timestamp || "")}</span>`,
           "No personal Admin password change records yet."
         );
 
         renderRows(
           "admin-usage-list",
           adminUsage,
-          (u) => `<span><strong>${escapeHtml(u.name)}</strong> • Device: <em>${escapeHtml(u.device || "N/A")}</em></span><span class="muted">${escapeHtml(u.timestamp || "")}</span>`,
+          (u) =>
+            `<span><strong>${escapeHtml(u.name)}</strong> • Device: <em>${escapeHtml(u.device || "N/A")}</em></span><span class="muted">${escapeHtml(u.timestamp || "")}</span>`,
           "No Admin sign-in history recorded yet."
         );
 
         renderRows(
           "all-users-list",
           users,
-          (usr) => `<span><strong>${escapeHtml(usr.name)}</strong> (${escapeHtml(usr.role)}) • Device: <em>${escapeHtml(usr.device || "This Device")}</em></span><span class="muted">${escapeHtml(usr.lastSeen || usr.timestamp || "")}</span>`,
+          (usr) =>
+            `<span><strong>${escapeHtml(usr.name)}</strong> (${escapeHtml(usr.role)}) • Device: <em>${escapeHtml(usr.device || "This Device")}</em></span><span class="muted">${escapeHtml(usr.lastSeen || usr.timestamp || "")}</span>`,
           "No registered users yet."
         );
       } catch {
