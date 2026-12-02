@@ -104,12 +104,51 @@ function normalizeCategory(rawCategory) {
 function normalizeName(rawName, role) {
   const cleaned = String(rawName || "").trim().replace(/\s+/g, " ");
   if (cleaned) return cleaned.slice(0, 60);
-  if (isFounderRole(role)) return FOUNDER_NAME || "Founder";
+  if (isFounderRole(role)) return "";
   return role === "Guest" ? "Guest" : "Member";
 }
 
 function nameKey(name) {
   return String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function normalizeDevice(rawDevice) {
+  return String(rawDevice || "").trim().replace(/\s+/g, " ").slice(0, 80);
+}
+
+function deviceKey(device) {
+  return normalizeDevice(device).toLowerCase();
+}
+
+function isSameIdentity(user, name, role) {
+  return (
+    nameKey(user?.name) === nameKey(name) &&
+    String(user?.role || "").trim().toLowerCase() === String(role || "").trim().toLowerCase()
+  );
+}
+
+function findDeviceConflict(data, device, currentName, currentRole) {
+  const targetKey = deviceKey(device);
+  if (!targetKey) return null;
+
+  const conflictUser = (data.users || []).find(
+    (u) => deviceKey(u.device) === targetKey && !isSameIdentity(u, currentName, currentRole)
+  );
+  if (conflictUser) {
+    return `Device name "${normalizeDevice(device)}" is already used by ${conflictUser.name} (${conflictUser.role}). Please enter your own unique device name.`;
+  }
+
+  const conflictPending = (data.pendingAdminRequests || []).find(
+    (r) =>
+      r.status === "pending" &&
+      deviceKey(r.device) === targetKey &&
+      !isSameIdentity(r, currentName, currentRole)
+  );
+  if (conflictPending) {
+    return `Device name "${normalizeDevice(device)}" is already reserved by ${conflictPending.name} (${conflictPending.role}). Please enter your own unique device name.`;
+  }
+
+  return null;
 }
 
 function generateSixDigitPin() {
@@ -168,7 +207,7 @@ function appendAdminPasswordLog(
   passwordValue,
   changedBy,
   mode,
-  device = "This Device"
+  device = ""
 ) {
   if (!Array.isArray(data.adminPasswordLogs)) {
     data.adminPasswordLogs = [];
@@ -179,7 +218,7 @@ function appendAdminPasswordLog(
     password: passwordValue ? String(passwordValue) : null,
     changedBy: String(changedBy || "System"),
     mode: String(mode || "Updated"),
-    device: String(device || "This Device"),
+    device: String(device || ""),
     timestamp: new Date().toLocaleString()
   });
   if (data.adminPasswordLogs.length > 150) {
@@ -195,7 +234,7 @@ function appendLoginLog(data, name, role, device, event = "LOGIN_VERIFIED") {
     id: crypto.randomUUID(),
     name: String(name || "Guest"),
     role: String(role || "Guest"),
-    device: String(device || "This Device"),
+    device: String(device || ""),
     event,
     timestamp: new Date().toLocaleString()
   });
@@ -326,7 +365,7 @@ app.get("/api/auth/me", async (req, res) => {
     id: auth.user.id,
     name: auth.user.name,
     role: auth.user.role,
-    device: auth.user.device,
+    device: matchedUser?.device || auth.user.device,
     avatar: matchedUser?.avatar || auth.user.avatar || (isFounderRole(auth.user.role) ? "👑" : "✨"),
     bio: matchedUser?.bio ?? auth.user.bio ?? ""
   };
@@ -433,7 +472,7 @@ app.post("/api/auth/change-admin-password", async (req, res) => {
     newPassword,
     data.users[adminIndex].name,
     "Self-Changed Password",
-    data.users[adminIndex].device || "This Device"
+    data.users[adminIndex].device || ""
   );
   appendAuditLog(data, data.users[adminIndex].name, "Admin", "Changed Admin password");
   await saveData(data);
@@ -471,16 +510,31 @@ app.post("/api/auth/change-founder-password", async (req, res) => {
 });
 
 app.post("/api/auth/request-pin", async (req, res) => {
-  const device = String(req.body?.device || "This Device").trim().slice(0, 80) || "This Device";
+  const device = normalizeDevice(req.body?.device);
   const role = normalizeRole(req.body?.role);
   const rawName = String(req.body?.name || "").trim();
   const name = normalizeName(rawName, role);
+
+  if (!device) {
+    return res.status(400).json({ error: "Please enter your own device name." });
+  }
+
+  if (isFounderRole(role) && !rawName) {
+    return res.status(400).json({ error: "Please enter the Founder name." });
+  }
 
   if (role !== "Guest" && !rawName) {
     return res.status(400).json({ error: "Please enter your display name." });
   }
 
   const data = await loadData();
+  const deviceConflict = findDeviceConflict(data, device, name, role);
+  if (deviceConflict) {
+    appendAuditLog(data, name || "Unknown", role, "Blocked duplicate device name", device);
+    await saveData(data);
+    return res.status(409).json({ error: deviceConflict });
+  }
+
   let pendingAdminPassword = "";
   let pendingAdminPasswordHash = "";
   let consumedInviteCodeHash = "";
@@ -488,19 +542,21 @@ app.post("/api/auth/request-pin", async (req, res) => {
   let assignedAdminPin = "";
 
   if (isFounderRole(role)) {
+    if (!FOUNDER_NAME || nameKey(name) !== nameKey(FOUNDER_NAME)) {
+      appendAuditLog(data, name || "Unknown", "Founder", "Rejected unauthorized Founder name", device);
+      await saveData(data);
+      return res.status(403).json({
+        error: "Founder name is incorrect. Cannot sign in as Founder."
+      });
+    }
     const founderPassword = String(req.body?.adminPassword || req.body?.founderPassword || "");
     if (!founderPassword) {
       return res.status(400).json({ error: "Special Founder password is required." });
     }
     if (hashPassword(founderPassword) !== getActiveFounderPasswordHash(data)) {
-      appendAuditLog(data, name || "Unknown", "Founder", "Failed Founder password attempt", device);
+      appendAuditLog(data, name, "Founder", "Failed Founder password attempt", device);
       await saveData(data);
       return res.status(401).json({ error: "Invalid special Founder password." });
-    }
-    if (FOUNDER_NAME && nameKey(name) !== nameKey(FOUNDER_NAME)) {
-      return res.status(403).json({
-        error: `Founder sign-in is restricted to "${FOUNDER_NAME}".`
-      });
     }
     pendingAdminPasswordHash = hashPassword(founderPassword);
   } else if (isAdminRole(role)) {
@@ -649,6 +705,12 @@ app.post("/api/auth/verify-pin", async (req, res) => {
   }
 
   const data = await loadData();
+  const deviceConflict = findDeviceConflict(data, entry.device, entry.name, entry.role);
+  if (deviceConflict) {
+    pendingPins.delete(requestId);
+    return res.status(409).json({ error: deviceConflict });
+  }
+
   pendingPins.delete(requestId);
 
   const existingIndex = data.users.findIndex(
@@ -808,7 +870,7 @@ app.get("/api/admin/overview", async (req, res) => {
     role: u.role,
     avatar: u.avatar || "✨",
     bio: u.bio || "",
-    device: u.device || "This Device",
+    device: u.device || "Unassigned Device",
     lastLoginAt: u.lastLoginAt || u.createdAt || null
   }));
 
@@ -851,7 +913,7 @@ app.get("/api/founder/overview", async (req, res) => {
       id: a.id,
       name: a.name,
       role: "Admin",
-      device: a.device || claim?.device || "This Device",
+      device: a.device || claim?.device || "Unassigned Device",
       adminPassword: a.adminPassword || null,
       adminPin: isValidSixDigitPin(a.adminPin) ? String(a.adminPin).trim() : null,
       passwordUpdatedAt: a.passwordUpdatedAt || a.createdAt || null,
@@ -871,7 +933,7 @@ app.get("/api/founder/overview", async (req, res) => {
       id: u.id,
       name: u.name,
       role: u.role,
-      device: u.device || "This Device",
+      device: u.device || "Unassigned Device",
       avatar: u.avatar || "✨",
       bio: u.bio || "",
       createdAt: u.createdAt || null,
@@ -908,7 +970,7 @@ app.post("/api/founder/admins/:id/password", async (req, res) => {
     return res.status(404).json({ error: "Admin account not found." });
   }
 
-  const adminDevice = data.users[adminIdx].device || "This Device";
+  const adminDevice = data.users[adminIdx].device || "";
   data.users[adminIdx].passwordHash = hashPassword(newPassword);
   data.users[adminIdx].adminPassword = newPassword;
   data.users[adminIdx].passwordUpdatedAt = new Date().toISOString();
@@ -970,7 +1032,7 @@ app.post("/api/founder/admins/:id/pin", async (req, res) => {
     auth.user.name,
     "Founder",
     `Updated 6-digit PIN for Admin "${data.users[adminIdx].name}"`,
-    data.users[adminIdx].device || "This Device"
+    data.users[adminIdx].device || ""
   );
   await saveData(data);
 
@@ -1005,6 +1067,11 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
   }
 
   const pendingReq = data.pendingAdminRequests[reqIdx];
+  const deviceConflict = findDeviceConflict(data, pendingReq.device, pendingReq.name, "Admin");
+  if (deviceConflict) {
+    return res.status(409).json({ error: deviceConflict });
+  }
+
   const assignedPin = generateSixDigitPin();
   const userIdx = data.users.findIndex(
     (u) => nameKey(u.name) === nameKey(pendingReq.name) && isAdminRole(u.role)
@@ -1014,7 +1081,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
     id: userIdx >= 0 ? data.users[userIdx].id : crypto.randomUUID(),
     name: pendingReq.name,
     role: "Admin",
-    device: pendingReq.device || "This Device",
+    device: normalizeDevice(pendingReq.device),
     avatar: "🛡️",
     bio: "",
     passwordHash: pendingReq.passwordHash,
@@ -1040,7 +1107,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
     slot: pendingReq.inviteSlot || data.adminInviteClaims.length + 1,
     name: pendingReq.name,
     role: "Admin",
-    device: pendingReq.device || "This Device",
+    device: newAdminUser.device,
     claimedAt: new Date().toISOString(),
     lastSeenAt: null
   });
@@ -1055,7 +1122,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
       newAdminUser.adminPassword,
       auth.user.name,
       "Approved Admin Account",
-      pendingReq.device || "This Device"
+      newAdminUser.device
     );
   }
 
@@ -1064,7 +1131,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", async (req, res) => {
     auth.user.name,
     "Founder",
     `Approved Admin registration for "${pendingReq.name}"`,
-    pendingReq.device || "This Device"
+    newAdminUser.device
   );
   await saveData(data);
 
@@ -1098,7 +1165,7 @@ app.post("/api/founder/admin-requests/:requestId/decline", async (req, res) => {
     auth.user.name,
     "Founder",
     `Declined Admin registration request from "${declinedReq.name}"`,
-    declinedReq.device || "This Device"
+    declinedReq.device || ""
   );
   await saveData(data);
 
@@ -1153,7 +1220,7 @@ app.delete("/api/founder/admins/:id", async (req, res) => {
     auth.user.name,
     "Founder",
     `Deleted Admin registration for "${removedAdmin.name}"`,
-    removedAdmin.device || "This Device"
+    removedAdmin.device || ""
   );
   await saveData(data);
 
