@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #0a0a0c;
-      --surface: rgba(22, 22, 28, 0.9);
+      --surface: rgba(22, 22, 28, 0.92);
       --crimson: #dc143c;
       --wine: #800020;
       --gold: #f5c542;
@@ -34,7 +34,7 @@
 
     .card {
       width: 100%;
-      max-width: 440px;
+      max-width: 450px;
       background: var(--surface);
       backdrop-filter: blur(16px);
       border: 1px solid var(--border);
@@ -154,6 +154,38 @@
       border-top: 1px solid var(--border);
     }
 
+    .pin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .pin-boxes {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pin-digit {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 800;
+      font-family: monospace;
+      padding: 10px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(12, 12, 16, 0.92);
+      color: var(--gold);
+    }
+
+    .pin-digit:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(245, 197, 66, 0.2);
+    }
+
     .status {
       margin-top: 14px;
       font-size: 0.88rem;
@@ -175,6 +207,72 @@
     .footer-link a {
       color: var(--gold);
       text-decoration: none;
+    }
+
+    /* Device PIN Pop-Up Modal */
+    .pin-popup-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 999;
+    }
+
+    .pin-popup-backdrop.open {
+      display: flex;
+    }
+
+    .pin-popup {
+      width: 100%;
+      max-width: 390px;
+      background: #17171e;
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+
+    .pin-popup-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gold);
+      background: rgba(245, 197, 66, 0.12);
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .pin-popup h2 {
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+
+    .pin-popup p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .pin-popup-code {
+      font-family: monospace;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 6px;
+      color: var(--gold);
+      background: rgba(10, 10, 14, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
     }
   </style>
 </head>
@@ -210,7 +308,7 @@
         <label for="admin-password" id="admin-pw-label">Personal Admin Password</label>
         <div class="pw-row">
           <input id="admin-password" type="password" placeholder="Enter password" />
-          <button type="button" class="pw-toggle" id="toggle-pw-btn">Show</button>
+          <button type="button" class="pw-toggle" id="toggle-pw-btn">👁️ Show</button>
         </div>
       </div>
 
@@ -223,10 +321,20 @@
     </form>
 
     <div class="pin-box" id="pin-verify-box" style="display: none;">
-      <div class="field">
-        <label for="pin-input">Enter 6-Digit PIN</label>
-        <input id="pin-input" type="text" maxlength="6" inputmode="numeric" placeholder="000000" />
+      <div class="pin-header">
+        <label style="margin-bottom: 0;">6-Digit PIN</label>
+        <button type="button" class="pw-toggle" id="toggle-pin-eye-btn" style="padding: 5px 10px; font-size: 0.78rem;">👁️ Show</button>
       </div>
+
+      <div class="pin-boxes" id="pin-boxes">
+        <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-pin-idx="0" autocomplete="one-time-code" />
+        <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-pin-idx="1" autocomplete="one-time-code" />
+        <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-pin-idx="2" autocomplete="one-time-code" />
+        <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-pin-idx="3" autocomplete="one-time-code" />
+        <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-pin-idx="4" autocomplete="one-time-code" />
+        <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-pin-idx="5" autocomplete="one-time-code" />
+      </div>
+
       <button type="button" class="primary" id="verify-pin-btn">Verify PIN &amp; Sign In</button>
       <button type="button" class="secondary" id="resend-pin-btn">Resend PIN</button>
     </div>
@@ -235,6 +343,18 @@
 
     <div class="footer-link">
       <a href="/index.html">Continue to Live Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Device PIN Pop-Up -->
+  <div class="pin-popup-backdrop" id="pin-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="pin-popup-title">
+    <div class="pin-popup">
+      <span class="pin-popup-tag">Device PIN Alert</span>
+      <h2 id="pin-popup-title">Your 6-Digit Device PIN</h2>
+      <p id="pin-popup-meta">Generated for your device sign-in</p>
+      <div class="pin-popup-code" id="pin-popup-code">------</div>
+      <button type="button" class="primary" id="use-popup-pin-btn">Fill PIN &amp; Close</button>
+      <button type="button" class="secondary" id="close-popup-btn">Close</button>
     </div>
   </div>
 
@@ -251,14 +371,57 @@
     const inviteField = document.getElementById("invite-field");
     const inviteInput = document.getElementById("invite-code");
     const pinVerifyBox = document.getElementById("pin-verify-box");
-    const pinInput = document.getElementById("pin-input");
+    const pinDigitInputs = Array.from(document.querySelectorAll(".pin-digit"));
+    const togglePinEyeBtn = document.getElementById("toggle-pin-eye-btn");
     const statusMsg = document.getElementById("status-msg");
 
+    const pinPopupBackdrop = document.getElementById("pin-popup-backdrop");
+    const pinPopupCode = document.getElementById("pin-popup-code");
+    const pinPopupMeta = document.getElementById("pin-popup-meta");
+    const usePopupPinBtn = document.getElementById("use-popup-pin-btn");
+    const closePopupBtn = document.getElementById("close-popup-btn");
+
     let activeRequestId = "";
+    let latestPopupPin = "";
+    let pinDigitsVisible = false;
 
     function setStatus(msg, isOk = false) {
       statusMsg.textContent = msg || "";
       statusMsg.className = isOk ? "status ok" : "status";
+    }
+
+    function getPinValue() {
+      return pinDigitInputs.map((box) => box.value.trim()).join("");
+    }
+
+    function setPinValue(pinStr) {
+      const digits = String(pinStr || "").replace(/\D/g, "").slice(0, 6).split("");
+      pinDigitInputs.forEach((box, i) => {
+        box.value = digits[i] || "";
+      });
+    }
+
+    function setPinBoxesVisibility(visible) {
+      pinDigitsVisible = Boolean(visible);
+      pinDigitInputs.forEach((box) => {
+        box.type = pinDigitsVisible ? "text" : "password";
+      });
+      togglePinEyeBtn.textContent = pinDigitsVisible ? "🙈 Hide" : "👁️ Show";
+    }
+
+    function openPinPopup(alertData) {
+      const pin = String(alertData?.pin || "").trim();
+      if (!/^\d{6}$/.test(pin)) return;
+      latestPopupPin = pin;
+      pinPopupCode.textContent = pin;
+      const who = alertData?.name ? `${alertData.name} (${alertData.role})` : "Your Account";
+      const dev = alertData?.device ? `on ${alertData.device}` : "";
+      pinPopupMeta.textContent = `${who} ${dev} • Expires in ${alertData?.expiresInMinutes || 5} min`.trim();
+      pinPopupBackdrop.classList.add("open");
+    }
+
+    function closePinPopup() {
+      pinPopupBackdrop.classList.remove("open");
     }
 
     function updateRoleFields() {
@@ -278,7 +441,7 @@
         adminPwField.style.display = "block";
         inviteField.style.display = "block";
       } else {
-        nameInput.placeholder = role === "Guest" ? "Guest Name" : "Enter your display name";
+        nameInput.placeholder = role === "Guest" ? "Optional (defaults to Guest)" : "Enter your display name";
         adminPwField.style.display = "none";
         inviteField.style.display = "none";
       }
@@ -287,12 +450,55 @@
     togglePwBtn.addEventListener("click", () => {
       const hidden = adminPwInput.type === "password";
       adminPwInput.type = hidden ? "text" : "password";
-      togglePwBtn.textContent = hidden ? "Hide" : "Show";
+      togglePwBtn.textContent = hidden ? "🙈 Hide" : "👁️ Show";
+    });
+
+    togglePinEyeBtn.addEventListener("click", () => {
+      setPinBoxesVisibility(!pinDigitsVisible);
+    });
+
+    pinDigitInputs.forEach((box, idx) => {
+      box.addEventListener("input", () => {
+        box.value = box.value.replace(/\D/g, "").slice(0, 1);
+        if (box.value && idx < pinDigitInputs.length - 1) {
+          pinDigitInputs[idx + 1].focus();
+        }
+      });
+
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !box.value && idx > 0) {
+          pinDigitInputs[idx - 1].focus();
+        }
+      });
+
+      box.addEventListener("paste", (e) => {
+        const pasted = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+        if (pasted.length > 0) {
+          e.preventDefault();
+          setPinValue(pasted);
+          const nextIdx = Math.min(pasted.length, pinDigitInputs.length - 1);
+          pinDigitInputs[nextIdx].focus();
+        }
+      });
+    });
+
+    usePopupPinBtn.addEventListener("click", () => {
+      setPinValue(latestPopupPin);
+      closePinPopup();
+      pinDigitInputs[0].focus();
+    });
+
+    closePopupBtn.addEventListener("click", closePinPopup);
+    pinPopupBackdrop.addEventListener("click", (e) => {
+      if (e.target === pinPopupBackdrop) closePinPopup();
     });
 
     roleSelect.addEventListener("change", () => {
       activeRequestId = "";
+      latestPopupPin = "";
+      setPinValue("");
       pinVerifyBox.style.display = "none";
+      closePinPopup();
       setStatus("");
       updateRoleFields();
     });
@@ -344,14 +550,21 @@
         }
         if (data.pendingApproval) {
           pinVerifyBox.style.display = "none";
+          closePinPopup();
           setStatus(data.message || "Waiting for Founder approval.", true);
           return;
         }
 
         activeRequestId = data.requestId || "";
+        setPinValue("");
+        setPinBoxesVisibility(false);
         pinVerifyBox.style.display = "block";
-        const demoPin = data.deviceAlert?.pin ? ` (PIN: ${data.deviceAlert.pin})` : "";
-        setStatus(`${data.message || "6-digit PIN generated."}${demoPin}`, true);
+        setStatus(data.message || "6-digit PIN generated.", true);
+
+        if (data.deviceAlert) {
+          openPinPopup(data.deviceAlert);
+        }
+        pinDigitInputs[0].focus();
       } catch {
         setStatus("Network error while requesting PIN.");
       }
@@ -367,9 +580,9 @@
     });
 
     document.getElementById("verify-pin-btn").addEventListener("click", async () => {
-      const pin = pinInput.value.trim();
+      const pin = getPinValue();
       if (!/^\d{6}$/.test(pin)) {
-        setStatus("Please enter a valid 6-digit PIN.");
+        setStatus("Please enter all 6 digits of your PIN.");
         return;
       }
 
