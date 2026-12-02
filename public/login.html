@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #0a0a0c;
-      --surface: rgba(22, 22, 28, 0.92);
+      --surface: rgba(22, 22, 28, 0.9);
       --crimson: #dc143c;
       --wine: #800020;
       --gold: #f5c542;
@@ -25,23 +25,22 @@
 
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at top left, #2b0711, var(--bg) 60%);
+      background: radial-gradient(circle at top right, #2b0711, var(--bg) 58%);
       color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      place-items: center;
       padding: 24px 16px;
     }
 
-    .auth-card {
+    .card {
       width: 100%;
-      max-width: 460px;
+      max-width: 440px;
       background: var(--surface);
-      backdrop-filter: blur(18px);
+      backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      border-radius: 22px;
+      border-radius: 20px;
       padding: 28px 24px;
-      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
     }
 
     .brand {
@@ -60,7 +59,7 @@
 
     .brand p {
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       margin-top: 6px;
     }
 
@@ -83,9 +82,9 @@
       width: 100%;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: rgba(12, 12, 16, 0.88);
+      background: rgba(12, 12, 16, 0.85);
       color: var(--text);
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       padding: 11px 13px;
     }
 
@@ -95,90 +94,64 @@
       border-color: var(--gold);
     }
 
-    .pw-wrapper {
-      position: relative;
+    .pw-row {
       display: flex;
+      gap: 8px;
       align-items: center;
     }
 
-    .pw-wrapper input {
-      padding-right: 44px;
-    }
-
-    .eye-btn {
-      position: absolute;
-      right: 10px;
-      background: transparent;
-      border: none;
-      color: var(--muted);
+    .pw-toggle {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
       cursor: pointer;
-      padding: 4px 6px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
-    .eye-btn:hover {
+    .pw-toggle:hover {
+      border-color: var(--gold);
       color: var(--gold);
-      background: rgba(255, 255, 255, 0.06);
     }
 
-    .show-pw-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      margin-top: 7px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      cursor: pointer;
-      text-transform: none;
-      letter-spacing: 0;
-      font-weight: 600;
-    }
-
-    .show-pw-row input {
-      width: auto;
-      margin: 0;
-      cursor: pointer;
-    }
-
-    .btn-primary {
+    button.primary {
       width: 100%;
       border: none;
       border-radius: 12px;
       padding: 12px 16px;
-      font-size: 0.94rem;
-      font-weight: 800;
+      font-size: 0.95rem;
+      font-weight: 700;
       cursor: pointer;
       background: linear-gradient(135deg, var(--crimson), var(--wine));
       color: #fff;
       margin-top: 4px;
     }
 
-    .alert-box {
-      display: none;
-      margin-top: 16px;
-      padding: 14px;
-      border-radius: 14px;
-      background: rgba(245, 197, 66, 0.09);
-      border: 1px solid rgba(245, 197, 66, 0.35);
-    }
-
-    .alert-box .pin-readout {
-      font-family: monospace;
-      font-size: 1.5rem;
-      letter-spacing: 6px;
-      color: var(--gold);
-      font-weight: 800;
-      text-align: center;
-      margin: 10px 0;
-    }
-
-    .alert-box p {
-      font-size: 0.84rem;
+    button.secondary {
+      width: 100%;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
       color: var(--text);
-      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    button.secondary:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .pin-box {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
     }
 
     .status {
@@ -193,29 +166,29 @@
       color: #86efac;
     }
 
-    .footer-links {
-      margin-top: 18px;
+    .footer-link {
+      margin-top: 16px;
       text-align: center;
-      font-size: 0.84rem;
+      font-size: 0.86rem;
     }
 
-    .footer-links a {
+    .footer-link a {
       color: var(--gold);
       text-decoration: none;
     }
   </style>
 </head>
 <body>
-  <div class="auth-card">
+  <div class="card">
     <div class="brand">
       <h1>Samsus<span>Pulse</span></h1>
-      <p>Sign in with your role &amp; 6-digit device PIN</p>
+      <p>Sign in with your role, unique device name &amp; 6-digit PIN</p>
     </div>
 
-    <form id="request-pin-form">
+    <form id="login-form">
       <div class="field">
         <label for="role">Role</label>
-        <select id="role" name="role">
+        <select id="role">
           <option value="Member">Member</option>
           <option value="Admin">Admin</option>
           <option value="Founder">Founder</option>
@@ -223,297 +196,211 @@
         </select>
       </div>
 
-      <div class="field" id="name-field">
+      <div class="field">
         <label for="name">Display Name</label>
-        <input id="name" name="name" type="text" maxlength="60" placeholder="Enter your name" required />
+        <input id="name" type="text" maxlength="60" placeholder="Enter your name" required />
       </div>
 
       <div class="field">
-        <label for="device">Device Label</label>
-        <input id="device" name="device" type="text" maxlength="80" value="This Device" />
+        <label for="device">Unique Device Name</label>
+        <input id="device" type="text" maxlength="80" placeholder="e.g., Sam-Laptop-SJDM or Susan-Phone" required />
       </div>
 
-      <div class="field" id="founder-pw-field" style="display: none;">
-        <label for="founder-password">Special Founder Password</label>
-        <div class="pw-wrapper">
-          <input id="founder-password" name="founderPassword" type="password" placeholder="Enter special Founder password" />
-          <button type="button" class="eye-btn" id="founder-eye-btn" aria-label="Toggle Founder password visibility" title="Show/hide password">
-            <svg id="founder-eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-          </button>
-        </div>
-        <label class="show-pw-row" for="founder-show-pw-checkbox">
-          <input type="checkbox" id="founder-show-pw-checkbox" />
-          <span>Show password</span>
-        </label>
-      </div>
-
-      <div id="admin-extra-fields" style="display: none;">
-        <div class="field">
-          <label for="admin-password">Personal Admin Password</label>
-          <div class="pw-wrapper">
-            <input id="admin-password" name="adminPassword" type="password" placeholder="Min 6 characters" />
-            <button type="button" class="eye-btn" id="admin-eye-btn" aria-label="Toggle Admin password visibility" title="Show/hide password">
-              <svg id="admin-eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-            </button>
-          </div>
-          <label class="show-pw-row" for="admin-show-pw-checkbox">
-            <input type="checkbox" id="admin-show-pw-checkbox" />
-            <span>Show password</span>
-          </label>
-        </div>
-        <div class="field" id="invite-code-field">
-          <label for="invite-code">Admin Invite Code (New Admin Only)</label>
-          <input id="invite-code" name="inviteCode" type="text" placeholder="Enter unused invite code" />
+      <div class="field" id="admin-pw-field" style="display: none;">
+        <label for="admin-password" id="admin-pw-label">Personal Admin Password</label>
+        <div class="pw-row">
+          <input id="admin-password" type="password" placeholder="Enter password" />
+          <button type="button" class="pw-toggle" id="toggle-pw-btn">Show</button>
         </div>
       </div>
 
-      <button type="submit" class="btn-primary" id="request-pin-btn">Send 6-Digit PIN</button>
+      <div class="field" id="invite-field" style="display: none;">
+        <label for="invite-code">Admin Invite Code (New Admin Only)</label>
+        <input id="invite-code" type="text" placeholder="Enter invite code if registering as new Admin" />
+      </div>
+
+      <button type="submit" class="primary" id="request-pin-btn">Send 6-Digit PIN</button>
     </form>
 
-    <div class="alert-box" id="device-alert-box">
-      <p id="device-alert-meta"></p>
-      <div class="pin-readout" id="device-pin-display">------</div>
-      <form id="verify-pin-form">
-        <div class="field" style="margin-bottom: 10px;">
-          <label for="pin-input">Enter 6-Digit PIN</label>
-          <div class="pw-wrapper">
-            <input
-              id="pin-input"
-              type="password"
-              inputmode="numeric"
-              maxlength="6"
-              pattern="\d{6}"
-              autocomplete="one-time-code"
-              placeholder="••••••"
-              required
-            />
-            <button type="button" class="eye-btn" id="pin-eye-btn" aria-label="Toggle 6-digit PIN visibility" title="Show/hide PIN">
-              <svg id="pin-eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-            </button>
-          </div>
-          <label class="show-pw-row" for="pin-show-checkbox">
-            <input type="checkbox" id="pin-show-checkbox" />
-            <span>Show PIN</span>
-          </label>
-        </div>
-        <button type="submit" class="btn-primary" id="verify-pin-btn">Verify &amp; Continue</button>
-      </form>
+    <div class="pin-box" id="pin-verify-box" style="display: none;">
+      <div class="field">
+        <label for="pin-input">Enter 6-Digit PIN</label>
+        <input id="pin-input" type="text" maxlength="6" inputmode="numeric" placeholder="000000" />
+      </div>
+      <button type="button" class="primary" id="verify-pin-btn">Verify PIN &amp; Sign In</button>
+      <button type="button" class="secondary" id="resend-pin-btn">Resend PIN</button>
     </div>
 
     <div class="status" id="status-msg"></div>
 
-    <div class="footer-links">
+    <div class="footer-link">
       <a href="/index.html">Continue to Live Dashboard</a>
     </div>
   </div>
 
   <script>
+    const EXPECTED_FOUNDER_NAME = "Samantha Kate Lumbre";
+
     const roleSelect = document.getElementById("role");
     const nameInput = document.getElementById("name");
-    const nameField = document.getElementById("name-field");
-    const founderPwField = document.getElementById("founder-pw-field");
-    const founderPwInput = document.getElementById("founder-password");
-    const founderEyeBtn = document.getElementById("founder-eye-btn");
-    const founderEyeIcon = document.getElementById("founder-eye-icon");
-    const founderShowCheckbox = document.getElementById("founder-show-pw-checkbox");
-    const adminExtraFields = document.getElementById("admin-extra-fields");
+    const deviceInput = document.getElementById("device");
+    const adminPwField = document.getElementById("admin-pw-field");
+    const adminPwLabel = document.getElementById("admin-pw-label");
     const adminPwInput = document.getElementById("admin-password");
-    const adminEyeBtn = document.getElementById("admin-eye-btn");
-    const adminEyeIcon = document.getElementById("admin-eye-icon");
-    const adminShowCheckbox = document.getElementById("admin-show-pw-checkbox");
+    const togglePwBtn = document.getElementById("toggle-pw-btn");
+    const inviteField = document.getElementById("invite-field");
+    const inviteInput = document.getElementById("invite-code");
+    const pinVerifyBox = document.getElementById("pin-verify-box");
     const pinInput = document.getElementById("pin-input");
-    const pinEyeBtn = document.getElementById("pin-eye-btn");
-    const pinEyeIcon = document.getElementById("pin-eye-icon");
-    const pinShowCheckbox = document.getElementById("pin-show-checkbox");
-    const inviteCodeInput = document.getElementById("invite-code");
-    const requestForm = document.getElementById("request-pin-form");
-    const verifyForm = document.getElementById("verify-pin-form");
-    const alertBox = document.getElementById("device-alert-box");
-    const statusEl = document.getElementById("status-msg");
+    const statusMsg = document.getElementById("status-msg");
 
     let activeRequestId = "";
 
-    const EYE_OPEN_SVG = `
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-      <circle cx="12" cy="12" r="3"></circle>
-    `;
-    const EYE_CLOSED_SVG = `
-      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
-      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
-      <line x1="1" y1="1" x2="23" y2="23"></line>
-    `;
-
-    function setSecretVisibility(inputEl, checkboxEl, iconEl, visible) {
-      inputEl.type = visible ? "text" : "password";
-      checkboxEl.checked = visible;
-      iconEl.innerHTML = visible ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
-    }
-
-    founderEyeBtn.addEventListener("click", () => {
-      const nextVisible = founderPwInput.type === "password";
-      setSecretVisibility(founderPwInput, founderShowCheckbox, founderEyeIcon, nextVisible);
-    });
-
-    founderShowCheckbox.addEventListener("change", () => {
-      setSecretVisibility(founderPwInput, founderShowCheckbox, founderEyeIcon, founderShowCheckbox.checked);
-    });
-
-    adminEyeBtn.addEventListener("click", () => {
-      const nextVisible = adminPwInput.type === "password";
-      setSecretVisibility(adminPwInput, adminShowCheckbox, adminEyeIcon, nextVisible);
-    });
-
-    adminShowCheckbox.addEventListener("change", () => {
-      setSecretVisibility(adminPwInput, adminShowCheckbox, adminEyeIcon, adminShowCheckbox.checked);
-    });
-
-    pinEyeBtn.addEventListener("click", () => {
-      const nextVisible = pinInput.type === "password";
-      setSecretVisibility(pinInput, pinShowCheckbox, pinEyeIcon, nextVisible);
-    });
-
-    pinShowCheckbox.addEventListener("change", () => {
-      setSecretVisibility(pinInput, pinShowCheckbox, pinEyeIcon, pinShowCheckbox.checked);
-    });
-
     function setStatus(msg, isOk = false) {
-      statusEl.textContent = msg || "";
-      statusEl.className = isOk ? "status ok" : "status";
+      statusMsg.textContent = msg || "";
+      statusMsg.className = isOk ? "status ok" : "status";
     }
 
-    function syncRoleFields() {
+    function updateRoleFields() {
       const role = roleSelect.value;
       const isFounder = role === "Founder";
       const isAdmin = role === "Admin";
-      const isGuest = role === "Guest";
 
-      founderPwField.style.display = isFounder ? "block" : "none";
-      adminExtraFields.style.display = isAdmin ? "block" : "none";
-      nameField.style.display = isGuest ? "none" : "block";
-      nameInput.required = !isGuest;
-
-      if (isFounder && !nameInput.value.trim()) {
-        nameInput.value = "Samantha Kate Lumbre";
-      } else if (!isFounder && nameInput.value.trim() === "Samantha Kate Lumbre") {
+      if (isFounder) {
         nameInput.value = "";
+        nameInput.placeholder = "Enter Founder full name";
+        adminPwLabel.textContent = "Special Founder Password";
+        adminPwField.style.display = "block";
+        inviteField.style.display = "none";
+      } else if (isAdmin) {
+        nameInput.placeholder = "Enter your Admin display name";
+        adminPwLabel.textContent = "Personal Admin Password";
+        adminPwField.style.display = "block";
+        inviteField.style.display = "block";
+      } else {
+        nameInput.placeholder = role === "Guest" ? "Optional (defaults to Guest)" : "Enter your display name";
+        adminPwField.style.display = "none";
+        inviteField.style.display = "none";
       }
-
-      alertBox.style.display = "none";
-      pinInput.value = "";
-      activeRequestId = "";
-      setStatus("");
     }
 
-    roleSelect.addEventListener("change", syncRoleFields);
-    syncRoleFields();
+    togglePwBtn.addEventListener("click", () => {
+      const hidden = adminPwInput.type === "password";
+      adminPwInput.type = hidden ? "text" : "password";
+      togglePwBtn.textContent = hidden ? "Hide" : "Show";
+    });
 
-    requestForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    roleSelect.addEventListener("change", () => {
+      activeRequestId = "";
+      pinVerifyBox.style.display = "none";
       setStatus("");
+      updateRoleFields();
+    });
 
+    async function sendPinRequest() {
       const role = roleSelect.value;
-      const name = role === "Guest" ? "Guest" : nameInput.value.trim();
-      const device = document.getElementById("device").value.trim() || "This Device";
-      const adminPassword = role === "Founder" ? founderPwInput.value : adminPwInput.value;
-      const inviteCode = role === "Admin" ? inviteCodeInput.value.trim() : "";
+      const name = nameInput.value.trim();
+      const device = deviceInput.value.trim();
+      const adminPassword = adminPwInput.value;
+      const inviteCode = inviteInput.value.trim();
 
-      const btn = document.getElementById("request-pin-btn");
-      btn.disabled = true;
+      if (!device) {
+        setStatus("Please enter your own unique device name.");
+        return;
+      }
 
+      if (role === "Founder") {
+        if (!name) {
+          setStatus("Please enter the Founder name.");
+          return;
+        }
+        if (name.toLowerCase() !== EXPECTED_FOUNDER_NAME.toLowerCase()) {
+          setStatus("Founder name is incorrect. Cannot sign in.");
+          return;
+        }
+      } else if (role !== "Guest" && !name) {
+        setStatus("Please enter your display name.");
+        return;
+      }
+
+      setStatus("");
       try {
         const res = await fetch("/api/auth/request-pin", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ role, name, device, adminPassword, inviteCode })
+          body: JSON.stringify({
+            role,
+            name: name || (role === "Guest" ? "Guest" : ""),
+            device,
+            adminPassword,
+            inviteCode
+          })
         });
         const data = await res.json().catch(() => ({}));
-
-        if (res.status === 202 && data.pendingApproval) {
-          alertBox.style.display = "none";
-          pinInput.value = "";
-          setStatus(data.message || "Admin request submitted for Founder approval.", true);
-          btn.disabled = false;
+        if (!res.ok) {
+          setStatus(data.error || "Unable to send 6-digit PIN.");
           return;
         }
-
-        if (!res.ok) {
-          alertBox.style.display = "none";
-          pinInput.value = "";
-          setStatus(data.error || "Unable to send 6-digit PIN.");
-          btn.disabled = false;
+        if (data.pendingApproval) {
+          pinVerifyBox.style.display = "none";
+          setStatus(data.message || "Waiting for Founder approval.", true);
           return;
         }
 
         activeRequestId = data.requestId || "";
-        const info = data.deviceAlert || {};
-        document.getElementById("device-alert-meta").textContent =
-          `Device Alert (${info.device || device}) • ${info.name || name} (${info.role || role}) • Expires in ${
-            info.expiresInMinutes || 5
-          }m`;
-        document.getElementById("device-pin-display").textContent = info.pin || "------";
-        pinInput.value = "";
-        setSecretVisibility(pinInput, pinShowCheckbox, pinEyeIcon, false);
-        alertBox.style.display = "block";
-        setStatus(data.message || "PIN generated.", true);
+        pinVerifyBox.style.display = "block";
+        const demoPin = data.deviceAlert?.pin ? ` (PIN: ${data.deviceAlert.pin})` : "";
+        setStatus(`${data.message || "6-digit PIN generated."}${demoPin}`, true);
       } catch {
         setStatus("Network error while requesting PIN.");
-      } finally {
-        btn.disabled = false;
       }
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await sendPinRequest();
     });
 
-    verifyForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      setStatus("");
+    document.getElementById("resend-pin-btn").addEventListener("click", async () => {
+      await sendPinRequest();
+    });
 
+    document.getElementById("verify-pin-btn").addEventListener("click", async () => {
       const pin = pinInput.value.trim();
       if (!/^\d{6}$/.test(pin)) {
         setStatus("Please enter a valid 6-digit PIN.");
         return;
       }
 
-      const btn = document.getElementById("verify-pin-btn");
-      btn.disabled = true;
-
       try {
         const res = await fetch("/api/auth/verify-pin", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ requestId: activeRequestId, pin })
         });
         const data = await res.json().catch(() => ({}));
-
         if (!res.ok) {
-          setStatus(data.error || "PIN verification failed.");
-          btn.disabled = false;
+          setStatus(data.error || "Invalid PIN.");
           return;
         }
-
         if (data.token) {
           sessionStorage.setItem("samsuspulse_token", data.token);
         }
         if (data.user) {
           sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
         }
-
         setStatus("Signed in! Redirecting...", true);
         setTimeout(() => {
           window.location.replace("/publisher.html");
         }, 350);
       } catch {
         setStatus("Network error while verifying PIN.");
-        btn.disabled = false;
       }
     });
+
+    updateRoleFields();
   </script>
 </body>
 </html>
