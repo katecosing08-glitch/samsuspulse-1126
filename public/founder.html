@@ -108,6 +108,14 @@
       font-size: 0.8rem;
     }
 
+    .btn-password {
+      background: rgba(245, 197, 66, 0.14);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      color: var(--gold);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
     .btn-reject {
       background: rgba(220, 20, 60, 0.18);
       border: 1px solid rgba(220, 20, 60, 0.5);
@@ -177,6 +185,7 @@
       display: flex;
       gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .event-pill {
@@ -286,6 +295,12 @@
       return token ? { Authorization: `Bearer ${token}` } : {};
     }
 
+    function showFounderError(msg) {
+      const el = document.getElementById("founder-error");
+      el.textContent = msg;
+      el.style.display = msg ? "block" : "none";
+    }
+
     function showFounderStatus(msg) {
       const el = document.getElementById("founder-status");
       el.textContent = msg;
@@ -335,8 +350,7 @@
     }
 
     async function decideAdminRequest(requestId, action) {
-      const errEl = document.getElementById("founder-error");
-      errEl.style.display = "none";
+      showFounderError("");
       try {
         const res = await fetch(
           `/api/founder/admin-requests/${encodeURIComponent(requestId)}/${action}`,
@@ -348,21 +362,78 @@
         );
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          errEl.textContent = data.error || `Could not ${action} request.`;
-          errEl.style.display = "block";
+          showFounderError(data.error || `Could not ${action} request.`);
           return;
         }
         showFounderStatus(data.message || `Request ${action}d.`);
         await loadFounderOverview();
       } catch {
-        errEl.textContent = `Network error while trying to ${action} request.`;
-        errEl.style.display = "block";
+        showFounderError(`Network error while trying to ${action} request.`);
       }
     }
 
-    async function loadFounderOverview() {
-      const errEl = document.getElementById("founder-error");
-      errEl.style.display = "none";
+    async function updateAdminPassword(adminId, adminName) {
+      showFounderError("");
+      const nextPassword = window.prompt(
+        `Enter a new personal Admin password for ${adminName} (at least 4 characters):`
+      );
+      if (nextPassword === null) return;
+      const trimmed = nextPassword.trim();
+      if (trimmed.length < 4) {
+        showFounderError("Personal Admin password must be at least 4 characters.");
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/founder/admins/${encodeURIComponent(adminId)}/password`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            ...getTokenHeaders()
+          },
+          body: JSON.stringify({ password: trimmed })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showFounderError(data.error || "Could not update Admin password.");
+          return;
+        }
+        showFounderStatus(data.message || `Updated password for ${adminName}.`);
+        await loadFounderOverview();
+      } catch {
+        showFounderError("Network error while updating Admin password.");
+      }
+    }
+
+    async function removeAdmin(adminId, adminName) {
+      showFounderError("");
+      const confirmed = window.confirm(`Remove Admin access for "${adminName}"?`);
+      if (!confirmed) return;
+
+      try {
+        const res = await fetch(`/api/founder/admins/${encodeURIComponent(adminId)}`, {
+          method: "DELETE",
+          credentials: "include",
+          headers: getTokenHeaders()
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showFounderError(data.error || "Could not remove Admin.");
+          return;
+        }
+        showFounderStatus(data.message || `Removed Admin "${adminName}".`);
+        await loadFounderOverview();
+      } catch {
+        showFounderError("Network error while removing Admin.");
+      }
+    }
+
+    async function loadFounderOverview({ notifyRefresh = false } = {}) {
+      showFounderError("");
+      const refreshBtn = document.getElementById("refresh-founder-btn");
+      if (refreshBtn) refreshBtn.disabled = true;
+
       try {
         const res = await fetch("/api/founder/overview", {
           credentials: "include",
@@ -370,8 +441,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          errEl.textContent = data.error || "Unable to load Founder overview.";
-          errEl.style.display = "block";
+          showFounderError(data.error || "Unable to load Founder overview.");
           return;
         }
 
@@ -421,10 +491,30 @@
         renderRows(
           "registered-admins-list",
           admins,
-          (a) =>
-            `<span><strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "N/A")}</em> • Password: <code>${escapeHtml(a.password || "Set")}</code></span><span class="muted">${escapeHtml(a.updatedAt || "")}</span>`,
+          (a) => `
+            <span><strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "N/A")}</em> • Password: <code>${escapeHtml(a.password || "Set")}</code> <span class="muted">(${escapeHtml(a.updatedAt || "")})</span></span>
+            <span class="row-actions">
+              <button type="button" class="btn-password" data-pw-id="${escapeHtml(a.id)}" data-pw-name="${escapeHtml(a.name)}">Reset Password</button>
+              <button type="button" class="btn-reject" data-remove-admin-id="${escapeHtml(a.id)}" data-remove-admin-name="${escapeHtml(a.name)}">Remove</button>
+            </span>
+          `,
           "No registered Admins."
         );
+
+        document.querySelectorAll("[data-pw-id]").forEach((btn) => {
+          btn.addEventListener("click", () =>
+            updateAdminPassword(btn.getAttribute("data-pw-id"), btn.getAttribute("data-pw-name"))
+          );
+        });
+
+        document.querySelectorAll("[data-remove-admin-id]").forEach((btn) => {
+          btn.addEventListener("click", () =>
+            removeAdmin(
+              btn.getAttribute("data-remove-admin-id"),
+              btn.getAttribute("data-remove-admin-name")
+            )
+          );
+        });
 
         renderRows(
           "password-changes-list",
@@ -457,13 +547,20 @@
             `<span><strong>${escapeHtml(usr.name)}</strong> (${escapeHtml(usr.role)}) • Device: <em>${escapeHtml(usr.device || "This Device")}</em></span><span class="muted">${escapeHtml(usr.lastSeen || usr.timestamp || "")}</span>`,
           "No registered users yet."
         );
+
+        if (notifyRefresh) {
+          showFounderStatus(`Founder data refreshed at ${new Date().toLocaleTimeString()}.`);
+        }
       } catch {
-        errEl.textContent = "Network error loading Founder overview.";
-        errEl.style.display = "block";
+        showFounderError("Network error loading Founder overview.");
+      } finally {
+        if (refreshBtn) refreshBtn.disabled = false;
       }
     }
 
-    document.getElementById("refresh-founder-btn").addEventListener("click", loadFounderOverview);
+    document.getElementById("refresh-founder-btn").addEventListener("click", () =>
+      loadFounderOverview({ notifyRefresh: true })
+    );
     document.getElementById("signout-btn").addEventListener("click", async () => {
       try {
         await fetch("/api/auth/logout", {
