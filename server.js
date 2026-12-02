@@ -1,6 +1,10 @@
-const express = require("express");
-const path = require("path");
-const crypto = require("crypto");
+import express from "express";
+import path from "path";
+import crypto from "crypto";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,7 +19,7 @@ const MAX_PIN_ATTEMPTS = 5;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-const store = global.samsuspulseData || {
+const store = globalThis.samsuspulseData || {
   users: [
     {
       name: FOUNDER_NAME,
@@ -51,13 +55,13 @@ const store = global.samsuspulseData || {
     }
   ]
 };
-global.samsuspulseData = store;
+globalThis.samsuspulseData = store;
 
-const pendingPins = global.samsuspulsePendingPins || new Map();
-global.samsuspulsePendingPins = pendingPins;
+const pendingPins = globalThis.samsuspulsePendingPins || new Map();
+globalThis.samsuspulsePendingPins = pendingPins;
 
-const activeSessions = global.activeSessions || new Map();
-global.activeSessions = activeSessions;
+const activeSessions = globalThis.activeSessions || new Map();
+globalThis.activeSessions = activeSessions;
 
 function parseCookies(req) {
   const header = String(req.headers.cookie || "");
@@ -520,6 +524,7 @@ app.post("/api/posts", requireAuth, (req, res) => {
   const category = String(req.body?.category || "General").trim() || "General";
   const title = String(req.body?.title || "").trim().slice(0, 140);
   const content = String(req.body?.content || "").trim().slice(0, 4000);
+  const wantsPin = Boolean(req.body?.pinned) && isAdminOrFounder(user);
 
   if (!title || !content) {
     return res.status(400).json({ error: "Title and message are required." });
@@ -537,7 +542,7 @@ app.post("/api/posts", requireAuth, (req, res) => {
     content,
     timestamp: new Date().toLocaleString(),
     editedAt: null,
-    pinned: false,
+    pinned: wantsPin,
     reactions: { heart: 0, fire: 0, clap: 0, laugh: 0 },
     replies: [],
     flags: []
@@ -547,7 +552,7 @@ app.post("/api/posts", requireAuth, (req, res) => {
   appendAuditLog({
     actor: user.name,
     role: user.role,
-    action: `Published post #${post.id}: "${post.title}"`
+    action: `Published post #${post.id}: "${post.title}"${wantsPin ? " (Pinned)" : ""}`
   });
 
   return res.status(201).json({ ok: true, post });
