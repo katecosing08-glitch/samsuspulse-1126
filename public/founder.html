@@ -179,6 +179,27 @@
       align-items: center;
     }
 
+    .event-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .event-pill.verified {
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .event-pill.requested {
+      background: rgba(245, 197, 66, 0.14);
+      border: 1px solid rgba(245, 197, 66, 0.4);
+      color: var(--gold);
+    }
+
     .muted {
       color: var(--muted);
       font-size: 0.88rem;
@@ -236,6 +257,11 @@
       <div class="subcard">
         <h2>Who Used Admin Role &amp; Devices</h2>
         <div id="admin-usage-list" class="muted">Loading...</div>
+      </div>
+
+      <div class="subcard">
+        <h2>Guest Login History</h2>
+        <div id="guest-logins-list" class="muted">Loading...</div>
       </div>
 
       <div class="subcard">
@@ -300,6 +326,14 @@
       el.innerHTML = items.map((item) => `<div class="list-row">${formatter(item)}</div>`).join("");
     }
 
+    function formatGuestEventBadge(eventName) {
+      const ev = String(eventName || "").toUpperCase();
+      if (ev === "LOGIN_VERIFIED") {
+        return '<span class="event-pill verified">PIN VERIFIED</span>';
+      }
+      return `<span class="event-pill requested">${escapeHtml(ev || "PIN REQUESTED")}</span>`;
+    }
+
     async function decideAdminRequest(requestId, action) {
       const errEl = document.getElementById("founder-error");
       errEl.style.display = "none";
@@ -352,9 +386,13 @@
           ? data.passwordChangeRecords
           : [];
         const adminUsage = Array.isArray(data.adminUsageLogs) ? data.adminUsageLogs : [];
+        const loginLogs = Array.isArray(data.loginLogs) ? data.loginLogs : [];
+        const guestLogins = loginLogs.filter(
+          (entry) => String(entry?.role || "").trim().toLowerCase() === "guest"
+        );
 
         document.getElementById("founder-summary").textContent =
-          `Founder: ${founderName} • Total Registered Users: ${users.length} • Admins: ${admins.length}/${maxAdmins}`;
+          `Founder: ${founderName} • Total Registered Users: ${users.length} • Admins: ${admins.length}/${maxAdmins} • Guest PIN Logs: ${guestLogins.length}`;
 
         renderRows(
           "pending-admins-list",
@@ -402,6 +440,14 @@
           (u) =>
             `<span><strong>${escapeHtml(u.name)}</strong> • Device: <em>${escapeHtml(u.device || "N/A")}</em></span><span class="muted">${escapeHtml(u.timestamp || "")}</span>`,
           "No Admin sign-in history recorded yet."
+        );
+
+        renderRows(
+          "guest-logins-list",
+          guestLogins,
+          (g) =>
+            `<span><strong>${escapeHtml(g.name || "Guest")}</strong> • Device: <em>${escapeHtml(g.device || "This Device")}</em> ${formatGuestEventBadge(g.event)}</span><span class="muted">${escapeHtml(g.timestamp || "")}</span>`,
+          "No Guest PIN sign-ins recorded yet."
         );
 
         renderRows(
