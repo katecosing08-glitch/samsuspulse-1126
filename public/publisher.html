@@ -287,6 +287,13 @@
       font-size: 0.8rem;
       border-radius: 8px;
     }
+
+    .inline-pw-input {
+      width: 124px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body style="display: none;">
@@ -393,7 +400,7 @@
         </div>
 
         <div class="sub-box">
-          <h4>Registered Admins, Devices &amp; 6-Digit PINs</h4>
+          <h4>Registered Admins, Passwords, Devices &amp; 6-Digit PINs</h4>
           <div id="founder-admins-list"></div>
         </div>
 
@@ -618,21 +625,26 @@
         const adminsList = data.admins || [];
         adminsEl.innerHTML = adminsList.length
           ? adminsList
-              .map(
-                (a) => `
+              .map((a) => {
+                const pwUpdated = a.passwordUpdatedAt
+                  ? new Date(a.passwordUpdatedAt).toLocaleDateString()
+                  : "Set";
+                return `
                   <div class="list-item">
                     <div>
-                      <strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "This Device")}</em> • PIN: <span class="pin-chip">${escapeHtml(a.adminPin)}</span>
+                      <strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "This Device")}</em> • PIN: <span class="pin-chip">${escapeHtml(a.adminPin)}</span> • <span style="color:var(--muted);">Pass updated: ${escapeHtml(pwUpdated)}</span>
                     </div>
-                    <div style="display:flex;gap:6px;align-items:center;">
+                    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                      <input type="password" minlength="6" placeholder="New Admin pass" class="inline-pw-input" data-pw-input="${escapeHtml(a.id)}" />
+                      <button type="button" class="btn-ghost btn-small" data-set-pw="${escapeHtml(a.id)}">Set Pass</button>
                       <input type="text" maxlength="6" placeholder="6-digit" class="inline-pin-input" data-pin-input="${escapeHtml(a.id)}" />
                       <button type="button" class="btn-ghost btn-small" data-set-pin="${escapeHtml(a.id)}">Set PIN</button>
                       <button type="button" class="btn-ghost btn-small" data-gen-pin="${escapeHtml(a.id)}">Random PIN</button>
                       <button type="button" class="btn-danger btn-small" data-del-admin="${escapeHtml(a.id)}">Delete</button>
                     </div>
                   </div>
-                `
-              )
+                `;
+              })
               .join("")
           : '<div class="list-item"><span style="color:var(--muted);">No registered Admins.</span></div>';
 
@@ -717,6 +729,24 @@
           });
           const data = await res.json().catch(() => ({}));
           setStatus(data.message || data.error || "", res.ok, founderStatusEl);
+          await loadFounderOverview();
+        };
+      });
+
+      document.querySelectorAll("[data-set-pw]").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute("data-set-pw");
+          const input = document.querySelector(`[data-pw-input="${CSS.escape(id)}"]`);
+          const password = input ? input.value : "";
+          const res = await fetch(`/api/founder/admins/${encodeURIComponent(id)}/password`, {
+            method: "POST",
+            credentials: "include",
+            headers: getAuthHeaders(true),
+            body: JSON.stringify({ password })
+          });
+          const data = await res.json().catch(() => ({}));
+          setStatus(data.message || data.error || "", res.ok, founderStatusEl);
+          if (res.ok && input) input.value = "";
           await loadFounderOverview();
         };
       });
