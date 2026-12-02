@@ -23,14 +23,14 @@ const store = globalThis.samsuspulseData || {
   founderCredentials: {
     name: DEFAULT_FOUNDER_NAME,
     password: DEFAULT_FOUNDER_PASSWORD,
-    device: "Founder's Phone",
+    device: "Founder's Phone, Founder's Laptop, Founder's Device",
     updatedAt: new Date().toLocaleString()
   },
   users: [
     {
       name: DEFAULT_FOUNDER_NAME,
       role: "Founder",
-      device: "Founder's Phone",
+      device: "Founder's Phone, Founder's Laptop, Founder's Device",
       avatar: "👑",
       bio: "Founder of SamsusPulse",
       lastSeen: new Date().toLocaleString()
