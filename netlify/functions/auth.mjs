@@ -10,7 +10,7 @@ export function canDeletePost(post, requester = {}) {
   if (role === "admin" || role === "moderator") {
     return true;
   }
-
+  
   const postAuthor = String(post?.author || "").trim().toLowerCase();
   if (!postAuthor) return false;
 
