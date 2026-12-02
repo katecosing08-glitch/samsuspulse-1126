@@ -275,15 +275,15 @@ app.post("/api/auth/request-pin", (req, res) => {
     const boundDevice = store.founderCredentials?.device || founderUser?.device || "";
     if (hasDeviceMismatch(boundDevice, device)) {
       return res.status(403).json({
-        error: `Device mismatch: Founder account must sign in using registered device "${boundDevice}".`
+        error: `Device mismatch: ERROR! YOU ARE NOT THE FOUNDER! STOP TRYING TO IMPERSONATE THE FOUNDER!".`
       });
     }
   } else if (role === "Admin") {
     if (!rawName) {
-      return res.status(400).json({ error: "Admin display name is required." });
+      return res.status(400).json({ error: "Admin Display name is REQUIRED." });
     }
-    if (!adminPassword || adminPassword.length < 4) {
-      return res.status(400).json({ error: "Personal Admin password must be at least 4 characters." });
+    if (!adminPassword || adminPassword.length < 6) {
+      return res.status(400).json({ error: "Personal Admin password must be at least 6 characters." });
     }
 
     const existingAdmin = store.admins.find(
