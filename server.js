@@ -115,6 +115,10 @@ function generateSixDigitPin() {
   return String(crypto.randomInt(100000, 1000000));
 }
 
+function isValidSixDigitPin(pin) {
+  return /^\d{6}$/.test(String(pin || "").trim());
+}
+
 function normalizePost(post, fallbackId = 1) {
   const reactions = post?.reactions && typeof post.reactions === "object" ? post.reactions : {};
   return {
@@ -479,7 +483,17 @@ app.post("/api/auth/request-pin", async (req, res) => {
         return res.status(401).json({ error: "Incorrect personal Admin password." });
       }
       pendingAdminPasswordHash = existingAdmin.passwordHash;
-      assignedAdminPin = existingAdmin.adminPin || generateSixDigitPin();
+      assignedAdminPin = isValidSixDigitPin(existingAdmin.adminPin)
+        ? String(existingAdmin.adminPin).trim()
+        : generateSixDigitPin();
+
+      if (existingAdmin.adminPin !== assignedAdminPin) {
+        const adminUserIdx = data.users.findIndex((u) => u.id === existingAdmin.id);
+        if (adminUserIdx >= 0) {
+          data.users[adminUserIdx].adminPin = assignedAdminPin;
+          await saveData(data);
+        }
+      }
     } else {
       if (admins.length >= MAX_ADMINS) {
         return res.status(403).json({
@@ -578,7 +592,7 @@ app.post("/api/auth/verify-pin", async (req, res) => {
   const requestId = String(req.body?.requestId || "").trim();
   const pin = String(req.body?.pin || "").trim();
 
-  if (!/^\d{6}$/.test(pin)) {
+  if (!isValidSixDigitPin(pin)) {
     return res.status(400).json({ error: "Please enter a valid 6-digit PIN." });
   }
 
@@ -614,6 +628,9 @@ app.post("/api/auth/verify-pin", async (req, res) => {
   let savedUser;
   if (existingIndex >= 0) {
     const existing = data.users[existingIndex];
+    const resolvedAdminPin = isValidSixDigitPin(existing.adminPin)
+      ? String(existing.adminPin).trim()
+      : pin;
     savedUser = {
       ...existing,
       name: entry.name,
@@ -624,7 +641,7 @@ app.post("/api/auth/verify-pin", async (req, res) => {
       ...(isAdminRole(entry.role)
         ? {
             passwordHash: entry.adminPasswordHash || existing.passwordHash,
-            adminPin: existing.adminPin || pin
+            adminPin: resolvedAdminPin
           }
         : {}),
       ...(isFounderRole(entry.role) && entry.adminPasswordHash
@@ -789,20 +806,32 @@ app.get("/api/founder/overview", async (req, res) => {
   }
 
   const data = await loadData();
+  let pinsBackfilled = false;
   const admins = getRegisteredAdmins(data.users).map((a) => {
     const claim = (data.adminInviteClaims || []).find(
       (c) => nameKey(c.name) === nameKey(a.name)
     );
+    const ensuredPin = isValidSixDigitPin(a.adminPin)
+      ? String(a.adminPin).trim()
+      : generateSixDigitPin();
+    if (a.adminPin !== ensuredPin) {
+      a.adminPin = ensuredPin;
+      pinsBackfilled = true;
+    }
     return {
       id: a.id,
       name: a.name,
       role: "Admin",
       device: a.device || claim?.device || "This Device",
-      adminPin: a.adminPin || "Not set yet",
+      adminPin: ensuredPin,
       slot: claim?.slot || null,
       lastLoginAt: a.lastLoginAt || a.createdAt || null
     };
   });
+
+  if (pinsBackfilled) {
+    await saveData(data);
+  }
 
   return res.json({
     founderName: auth.user.name,
@@ -837,7 +866,7 @@ app.post("/api/founder/admins/:id/pin", async (req, res) => {
 
   const requestedPin = String(req.body?.pin || "").trim();
   const nextPin = requestedPin ? requestedPin : generateSixDigitPin();
-  if (!/^\d{6}$/.test(nextPin)) {
+  if (!isValidSixDigitPin(nextPin)) {
     return res.status(400).json({ error: "Admin PIN must be exactly 6 digits." });
   }
 
@@ -853,17 +882,18 @@ app.post("/api/founder/admins/:id/pin", async (req, res) => {
   }
 
   data.users[adminIdx].adminPin = nextPin;
+  data.users[adminIdx].pinUpdatedAt = new Date().toISOString();
   appendAuditLog(
     data,
     auth.user.name,
     "Founder",
-    `Updated 6-digit PIN for Admin "${data.users[adminIdx].name}"`,
+    `Updated personal 6-digit PIN for Admin "${data.users[adminIdx].name}"`,
     data.users[adminIdx].device || "This Device"
   );
   await saveData(data);
 
   return res.json({
-    message: `Updated PIN for ${data.users[adminIdx].name}.`,
+    message: `Personal 6-digit PIN for ${data.users[adminIdx].name} updated to ${nextPin}.`,
     admin: {
       id: data.users[adminIdx].id,
       name: data.users[adminIdx].name,
