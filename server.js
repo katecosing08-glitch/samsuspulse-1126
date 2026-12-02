@@ -262,7 +262,7 @@ app.post("/api/auth/request-pin", (req, res) => {
   if (role === "Founder") {
     if (!rawName || rawName !== founderName) {
       return res.status(403).json({
-        error: `Founder name must match "${founderName}" with exact capitalization.`
+        error: `Error! You are not the Founder! Stop trying to impersonate the Founder!.`
       });
     }
     if (!adminPassword || adminPassword !== founderPassword) {
