@@ -1232,6 +1232,9 @@
       document.body.style.display = "";
       await loadPosts();
     })();
+    document.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+});
   </script>
 </body>
 </html>
