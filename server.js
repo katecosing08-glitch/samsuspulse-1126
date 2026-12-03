@@ -1,13 +1,19 @@
 import express from "express";
 import path from "path";
 import crypto from "crypto";
+import fs from "fs/promises";
 import { fileURLToPath } from "url";
+import pg from "pg";
+
+const { Pool } = pg;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const DATA_FILE = path.join(__dirname, "data.json");
+const DATABASE_URL = String(process.env.DATABASE_URL || "").trim();
 
 const DEFAULT_FOUNDER_NAME = process.env.FOUNDER_NAME || "Samantha Kate Lumbre";
 const DEFAULT_FOUNDER_PASSWORD = process.env.FOUNDER_PASSWORD || "SamsusFounder2026!";
@@ -19,57 +25,150 @@ const MAX_PIN_ATTEMPTS = 5;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-const store = globalThis.samsuspulseData || {
-  founderCredentials: {
-    name: DEFAULT_FOUNDER_NAME,
-    password: DEFAULT_FOUNDER_PASSWORD,
-    device: "Founder's Phone",
-    updatedAt: new Date().toLocaleString()
-  },
-  users: [
-    {
+const pool = DATABASE_URL
+  ? new Pool({
+      connectionString: DATABASE_URL,
+      ssl: { rejectUnauthorized: false }
+    })
+  : null;
+
+function createDefaultStore() {
+  return {
+    founderCredentials: {
       name: DEFAULT_FOUNDER_NAME,
-      role: "Founder",
+      password: DEFAULT_FOUNDER_PASSWORD,
       device: "Founder's Phone",
-      avatar: "👑",
-      bio: "Founder of SamsusPulse",
-      lastSeen: new Date().toLocaleString()
+      updatedAt: new Date().toLocaleString()
+    },
+    users: [
+      {
+        name: DEFAULT_FOUNDER_NAME,
+        role: "Founder",
+        device: "Founder's Phone",
+        avatar: "👑",
+        bio: "Founder of SamsusPulse",
+        lastSeen: new Date().toLocaleString()
+      }
+    ],
+    admins: [],
+    pendingAdminRequests: [],
+    passwordChangeRecords: [],
+    adminUsageLogs: [],
+    loginLogs: [],
+    auditLogs: [],
+    posts: [
+      {
+        id: 1,
+        author: "Admin",
+        role: "Admin",
+        avatar: "🛡️",
+        bio: "",
+        category: "General",
+        title: "Welcome to SamsusPulse",
+        content: "Express.js backend is active and serving live board updates.",
+        timestamp: new Date().toLocaleString(),
+        editedAt: null,
+        pinned: false,
+        reactions: { heart: 0, fire: 0, clap: 0, laugh: 0 },
+        replies: [],
+        flags: []
+      }
+    ]
+  };
+}
+
+function normalizeStore(raw) {
+  const fallback = createDefaultStore();
+  const base = raw && typeof raw === "object" ? raw : {};
+  return {
+    founderCredentials: {
+      name:
+        String(base.founderCredentials?.name || fallback.founderCredentials.name).trim() ||
+        DEFAULT_FOUNDER_NAME,
+      password: String(
+        base.founderCredentials?.password || fallback.founderCredentials.password
+      ),
+      device: String(base.founderCredentials?.device || "Founder's Phone").trim(),
+      updatedAt: String(base.founderCredentials?.updatedAt || new Date().toLocaleString())
+    },
+    users: Array.isArray(base.users) && base.users.length > 0 ? base.users : fallback.users,
+    admins: Array.isArray(base.admins) ? base.admins : [],
+    pendingAdminRequests: Array.isArray(base.pendingAdminRequests)
+      ? base.pendingAdminRequests
+      : [],
+    passwordChangeRecords: Array.isArray(base.passwordChangeRecords)
+      ? base.passwordChangeRecords
+      : [],
+    adminUsageLogs: Array.isArray(base.adminUsageLogs) ? base.adminUsageLogs : [],
+    loginLogs: Array.isArray(base.loginLogs) ? base.loginLogs : [],
+    auditLogs: Array.isArray(base.auditLogs) ? base.auditLogs : [],
+    posts: Array.isArray(base.posts) ? base.posts : fallback.posts
+  };
+}
+
+async function initDatabaseTable() {
+  if (!pool) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS samsuspulse_state (
+      id INTEGER PRIMARY KEY,
+      state_json JSONB NOT NULL,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `);
+}
+
+async function loadInitialStore() {
+  if (pool) {
+    await initDatabaseTable();
+    const res = await pool.query(
+      "SELECT state_json FROM samsuspulse_state WHERE id = 1"
+    );
+    if (res.rows.length > 0 && res.rows[0].state_json) {
+      return normalizeStore(res.rows[0].state_json);
     }
-  ],
-  admins: [],
-  pendingAdminRequests: [],
-  passwordChangeRecords: [],
-  adminUsageLogs: [],
-  loginLogs: [],
-  auditLogs: [],
-  posts: [
-    {
-      id: 1,
-      author: "Admin",
-      role: "Admin",
-      avatar: "🛡️",
-      bio: "",
-      category: "General",
-      title: "Welcome to SamsusPulse",
-      content: "Express.js backend is active and serving live board updates.",
-      timestamp: new Date().toLocaleString(),
-      editedAt: null,
-      pinned: false,
-      reactions: { heart: 0, fire: 0, clap: 0, laugh: 0 },
-      replies: [],
-      flags: []
-    }
-  ]
-};
+    const initial = createDefaultStore();
+    await pool.query(
+      `INSERT INTO samsuspulse_state (id, state_json, updated_at)
+       VALUES (1, $1::jsonb, NOW())
+       ON CONFLICT (id) DO NOTHING`,
+      [JSON.stringify(initial)]
+    );
+    return initial;
+  }
+
+  try {
+    const fileText = await fs.readFile(DATA_FILE, "utf8");
+    return normalizeStore(JSON.parse(fileText));
+  } catch {
+    return createDefaultStore();
+  }
+}
+
+let store = await loadInitialStore();
 globalThis.samsuspulseData = store;
 
-if (!store.founderCredentials) {
-  store.founderCredentials = {
-    name: DEFAULT_FOUNDER_NAME,
-    password: DEFAULT_FOUNDER_PASSWORD,
-    device: "Founder's Phone",
-    updatedAt: new Date().toLocaleString()
-  };
+let writeQueue = Promise.resolve();
+function persistStore() {
+  globalThis.samsuspulseData = store;
+  const snapshot = JSON.stringify(store);
+  writeQueue = writeQueue
+    .then(async () => {
+      if (pool) {
+        await pool.query(
+          `INSERT INTO samsuspulse_state (id, state_json, updated_at)
+           VALUES (1, $1::jsonb, NOW())
+           ON CONFLICT (id) DO UPDATE
+           SET state_json = EXCLUDED.state_json, updated_at = NOW()`,
+          [snapshot]
+        );
+      } else {
+        await fs.writeFile(DATA_FILE, JSON.stringify(store, null, 2), "utf8");
+      }
+    })
+    .catch((err) => {
+      console.error("Failed to persist store:", err?.message || err);
+    });
+  return writeQueue;
 }
 
 const pendingPins = globalThis.samsuspulsePendingPins || new Map();
@@ -79,7 +178,10 @@ const activeSessions = globalThis.activeSessions || new Map();
 globalThis.activeSessions = activeSessions;
 
 function getFounderName() {
-  return String(store.founderCredentials?.name || DEFAULT_FOUNDER_NAME).trim() || DEFAULT_FOUNDER_NAME;
+  return (
+    String(store.founderCredentials?.name || DEFAULT_FOUNDER_NAME).trim() ||
+    DEFAULT_FOUNDER_NAME
+  );
 }
 
 function getFounderPassword() {
@@ -235,7 +337,7 @@ app.get("/api/auth/me", (req, res) => {
   return res.json({ authenticated: true, user });
 });
 
-app.post("/api/auth/request-pin", (req, res) => {
+app.post("/api/auth/request-pin", async (req, res) => {
   const role = String(req.body?.role || "Member").trim();
   const rawName = String(req.body?.name || "").trim();
   const device = String(req.body?.device || "").trim();
@@ -262,7 +364,7 @@ app.post("/api/auth/request-pin", (req, res) => {
   if (role === "Founder") {
     if (!rawName || rawName !== founderName) {
       return res.status(403).json({
-        error: `Error! You are not the Founder! Stop trying to impersonate the Founder!.`
+        error: "Founder name is incorrect."
       });
     }
     if (!adminPassword || adminPassword !== founderPassword) {
@@ -275,15 +377,17 @@ app.post("/api/auth/request-pin", (req, res) => {
     const boundDevice = store.founderCredentials?.device || founderUser?.device || "";
     if (hasDeviceMismatch(boundDevice, device)) {
       return res.status(403).json({
-        error: `Device mismatch: ERROR! YOU ARE NOT THE FOUNDER! STOP TRYING TO IMPERSONATE THE FOUNDER!".`
+        error: `Device mismatch:  ERROR! YOU ARE NOT THE FOUNDER! STOP TRYING TO IMPERSONATE THE FOUNDER!!.`
       });
     }
   } else if (role === "Admin") {
     if (!rawName) {
-      return res.status(400).json({ error: "Admin Display name is REQUIRED." });
+      return res.status(400).json({ error: "Admin Display name is required." });
     }
-    if (!adminPassword || adminPassword.length < 6) {
-      return res.status(400).json({ error: "Personal Admin password must be at least 6 characters." });
+    if (!adminPassword || adminPassword.length < 4) {
+      return res.status(400).json({
+        error: "Personal Admin password must be at least 4 characters."
+      });
     }
 
     const existingAdmin = store.admins.find(
@@ -299,7 +403,11 @@ app.post("/api/auth/request-pin", (req, res) => {
           error: `Device mismatch: Admin "${existingAdmin.name}" must use registered device "${existingAdmin.device}".`
         });
       }
-      if (existingAdmin.password && existingAdmin.password === adminPassword && req.body?.updatePassword) {
+      if (
+        existingAdmin.password &&
+        existingAdmin.password === adminPassword &&
+        req.body?.updatePassword
+      ) {
         store.passwordChangeRecords.unshift({
           id: crypto.randomUUID(),
           adminName: existingAdmin.name,
@@ -324,6 +432,7 @@ app.post("/api/auth/request-pin", (req, res) => {
             adminPassword,
             timestamp: new Date().toLocaleString()
           });
+          await persistStore();
         }
         return res.status(202).json({
           pendingApproval: true,
@@ -377,6 +486,7 @@ app.post("/api/auth/request-pin", (req, res) => {
     device,
     event: "PIN_REQUESTED"
   });
+  await persistStore();
 
   return res.json({
     requestId,
@@ -391,7 +501,7 @@ app.post("/api/auth/request-pin", (req, res) => {
   });
 });
 
-app.post("/api/auth/verify-pin", (req, res) => {
+app.post("/api/auth/verify-pin", async (req, res) => {
   const requestId = String(req.body?.requestId || "").trim();
   const pin = String(req.body?.pin || "").trim();
 
@@ -460,6 +570,7 @@ app.post("/api/auth/verify-pin", (req, res) => {
     device: entry.device,
     event: "LOGIN_VERIFIED"
   });
+  await persistStore();
 
   res.cookie("samsuspulse_token", token, {
     httpOnly: true,
@@ -474,7 +585,7 @@ app.post("/api/auth/verify-pin", (req, res) => {
   });
 });
 
-app.patch("/api/auth/profile", requireAuth, (req, res) => {
+app.patch("/api/auth/profile", requireAuth, async (req, res) => {
   const avatar = String(req.body?.avatar || "").trim().slice(0, 8);
   const bio = String(req.body?.bio || "").trim().slice(0, 140);
   const user = req.currentUser;
@@ -492,6 +603,7 @@ app.patch("/api/auth/profile", requireAuth, (req, res) => {
     reg.bio = user.bio;
   }
 
+  await persistStore();
   return res.json({ ok: true, user });
 });
 
@@ -517,7 +629,7 @@ app.get("/api/founder/overview", requireFounder, (req, res) => {
   });
 });
 
-app.patch("/api/founder/profile", requireFounder, (req, res) => {
+app.patch("/api/founder/profile", requireFounder, async (req, res) => {
   const nextName = String(req.body?.founderName ?? getFounderName()).trim();
   const nextPassword = String(req.body?.founderPassword ?? getFounderPassword()).trim();
 
@@ -525,7 +637,9 @@ app.patch("/api/founder/profile", requireFounder, (req, res) => {
     return res.status(400).json({ error: "Founder name must be at least 2 characters." });
   }
   if (!nextPassword || nextPassword.length < 6) {
-    return res.status(400).json({ error: "Founder password must be at least 6 characters." });
+    return res.status(400).json({
+      error: "Founder password must be at least 6 characters."
+    });
   }
 
   const previousName = getFounderName();
@@ -557,6 +671,7 @@ app.patch("/api/founder/profile", requireFounder, (req, res) => {
     role: "Founder",
     action: `Updated Founder credentials (Name: "${previousName}" -> "${nextName}", Password updated)`
   });
+  await persistStore();
 
   return res.json({
     ok: true,
@@ -566,7 +681,7 @@ app.patch("/api/founder/profile", requireFounder, (req, res) => {
   });
 });
 
-app.post("/api/founder/admin-requests/:requestId/approve", requireFounder, (req, res) => {
+app.post("/api/founder/admin-requests/:requestId/approve", requireFounder, async (req, res) => {
   if (store.admins.length >= MAX_ADMINS) {
     return res.status(400).json({ error: `Maximum of ${MAX_ADMINS} Admins already reached.` });
   }
@@ -602,6 +717,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", requireFounder, (req,
     role: "Founder",
     action: `Approved Admin "${approvedReq.name}" (${approvedReq.device})`
   });
+  await persistStore();
 
   return res.json({
     ok: true,
@@ -610,7 +726,7 @@ app.post("/api/founder/admin-requests/:requestId/approve", requireFounder, (req,
   });
 });
 
-app.post("/api/founder/admin-requests/:requestId/reject", requireFounder, (req, res) => {
+app.post("/api/founder/admin-requests/:requestId/reject", requireFounder, async (req, res) => {
   const reqId = String(req.params.requestId || "");
   const idx = store.pendingAdminRequests.findIndex((r) => String(r.id) === reqId);
   if (idx === -1) {
@@ -624,6 +740,7 @@ app.post("/api/founder/admin-requests/:requestId/reject", requireFounder, (req, 
     role: "Founder",
     action: `Rejected Admin request from "${rejectedReq.name}" (${rejectedReq.device})`
   });
+  await persistStore();
 
   return res.json({
     ok: true,
@@ -631,12 +748,14 @@ app.post("/api/founder/admin-requests/:requestId/reject", requireFounder, (req, 
   });
 });
 
-app.patch("/api/founder/admins/:adminId/password", requireFounder, (req, res) => {
+app.patch("/api/founder/admins/:adminId/password", requireFounder, async (req, res) => {
   const adminId = String(req.params.adminId || "");
   const nextPassword = String(req.body?.password || "").trim();
 
   if (nextPassword.length < 4) {
-    return res.status(400).json({ error: "Personal Admin password must be at least 4 characters." });
+    return res.status(400).json({
+      error: "Personal Admin password must be at least 4 characters."
+    });
   }
 
   const admin = store.admins.find((a) => String(a.id) === adminId);
@@ -661,6 +780,7 @@ app.patch("/api/founder/admins/:adminId/password", requireFounder, (req, res) =>
     role: "Founder",
     action: `Reset personal password for Admin "${admin.name}"`
   });
+  await persistStore();
 
   return res.json({
     ok: true,
@@ -668,7 +788,7 @@ app.patch("/api/founder/admins/:adminId/password", requireFounder, (req, res) =>
   });
 });
 
-app.delete("/api/founder/admins/:adminId", requireFounder, (req, res) => {
+app.delete("/api/founder/admins/:adminId", requireFounder, async (req, res) => {
   const adminId = String(req.params.adminId || "");
   const idx = store.admins.findIndex((a) => String(a.id) === adminId);
   if (idx === -1) {
@@ -682,6 +802,7 @@ app.delete("/api/founder/admins/:adminId", requireFounder, (req, res) => {
     role: "Founder",
     action: `Removed Admin "${removedAdmin.name}" (${removedAdmin.device || "N/A"})`
   });
+  await persistStore();
 
   return res.json({
     ok: true,
@@ -699,7 +820,7 @@ app.get("/api/posts", (req, res) => {
   return res.json({ posts: sorted });
 });
 
-app.post("/api/posts", requireAuth, (req, res) => {
+app.post("/api/posts", requireAuth, async (req, res) => {
   const user = req.currentUser;
   if (String(user.role || "").toLowerCase() === "guest") {
     return res.status(403).json({ error: "Guests cannot publish posts." });
@@ -738,17 +859,19 @@ app.post("/api/posts", requireAuth, (req, res) => {
     role: user.role,
     action: `Published post #${post.id}: "${post.title}"${wantsPin ? " (Pinned)" : ""}`
   });
+  await persistStore();
 
   return res.status(201).json({ ok: true, post });
 });
 
-app.patch("/api/posts/:id", requireAuth, (req, res) => {
+app.patch("/api/posts/:id", requireAuth, async (req, res) => {
   const postId = Number(req.params.id);
   const post = store.posts.find((p) => Number(p.id) === postId);
   if (!post) return res.status(404).json({ error: "Post not found." });
 
   const user = req.currentUser;
-  const isOwner = String(post.author || "").toLowerCase() === String(user.name || "").toLowerCase();
+  const isOwner =
+    String(post.author || "").toLowerCase() === String(user.name || "").toLowerCase();
   if (!isOwner && !isAdminOrFounder(user)) {
     return res.status(403).json({ error: "Not authorized to edit this post." });
   }
@@ -765,18 +888,20 @@ app.patch("/api/posts/:id", requireAuth, (req, res) => {
   post.content = content;
   post.category = category;
   post.editedAt = new Date().toLocaleString();
+  await persistStore();
 
   return res.json({ ok: true, post });
 });
 
-app.delete("/api/posts/:id", requireAuth, (req, res) => {
+app.delete("/api/posts/:id", requireAuth, async (req, res) => {
   const postId = Number(req.params.id);
   const idx = store.posts.findIndex((p) => Number(p.id) === postId);
   if (idx === -1) return res.status(404).json({ error: "Post not found." });
 
   const post = store.posts[idx];
   const user = req.currentUser;
-  const isOwner = String(post.author || "").toLowerCase() === String(user.name || "").toLowerCase();
+  const isOwner =
+    String(post.author || "").toLowerCase() === String(user.name || "").toLowerCase();
   if (!isOwner && !isAdminOrFounder(user)) {
     return res.status(403).json({ error: "Not authorized to delete this post." });
   }
@@ -787,11 +912,12 @@ app.delete("/api/posts/:id", requireAuth, (req, res) => {
     role: user.role,
     action: `Deleted post #${postId}: "${post.title}"`
   });
+  await persistStore();
 
   return res.json({ ok: true });
 });
 
-app.patch("/api/posts/:id/pin", requireAuth, (req, res) => {
+app.patch("/api/posts/:id/pin", requireAuth, async (req, res) => {
   if (!isAdminOrFounder(req.currentUser)) {
     return res.status(403).json({ error: "Only Admins or Founder can pin posts." });
   }
@@ -800,10 +926,11 @@ app.patch("/api/posts/:id/pin", requireAuth, (req, res) => {
   if (!post) return res.status(404).json({ error: "Post not found." });
 
   post.pinned = !Boolean(post.pinned);
+  await persistStore();
   return res.json({ ok: true, post });
 });
 
-app.post("/api/posts/:id/react", (req, res) => {
+app.post("/api/posts/:id/react", async (req, res) => {
   const postId = Number(req.params.id);
   const post = store.posts.find((p) => Number(p.id) === postId);
   if (!post) return res.status(404).json({ error: "Post not found." });
@@ -816,11 +943,12 @@ app.post("/api/posts/:id/react", (req, res) => {
 
   post.reactions = post.reactions || { heart: 0, fire: 0, clap: 0, laugh: 0 };
   post.reactions[key] = (Number(post.reactions[key]) || 0) + 1;
+  await persistStore();
 
   return res.json({ ok: true, reactions: post.reactions });
 });
 
-app.post("/api/posts/:id/replies", requireAuth, (req, res) => {
+app.post("/api/posts/:id/replies", requireAuth, async (req, res) => {
   const user = req.currentUser;
   if (String(user.role || "").toLowerCase() === "guest") {
     return res.status(403).json({ error: "Guests cannot reply." });
@@ -841,11 +969,12 @@ app.post("/api/posts/:id/replies", requireAuth, (req, res) => {
     text,
     timestamp: new Date().toLocaleString()
   });
+  await persistStore();
 
   return res.status(201).json({ ok: true, replies: post.replies });
 });
 
-app.post("/api/posts/:id/flag", (req, res) => {
+app.post("/api/posts/:id/flag", async (req, res) => {
   const postId = Number(req.params.id);
   const post = store.posts.find((p) => Number(p.id) === postId);
   if (!post) return res.status(404).json({ error: "Post not found." });
@@ -859,11 +988,12 @@ app.post("/api/posts/:id/flag", (req, res) => {
     reason,
     timestamp: new Date().toLocaleString()
   });
+  await persistStore();
 
   return res.json({ ok: true, flags: post.flags });
 });
 
-app.delete("/api/posts/:id/flags", requireAuth, (req, res) => {
+app.delete("/api/posts/:id/flags", requireAuth, async (req, res) => {
   if (!isAdminOrFounder(req.currentUser)) {
     return res.status(403).json({ error: "Only Admins or Founder can clear flags." });
   }
@@ -872,6 +1002,7 @@ app.delete("/api/posts/:id/flags", requireAuth, (req, res) => {
   if (!post) return res.status(404).json({ error: "Post not found." });
 
   post.flags = [];
+  await persistStore();
   return res.json({ ok: true });
 });
 
