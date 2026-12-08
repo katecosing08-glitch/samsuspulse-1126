@@ -368,7 +368,7 @@ app.post("/api/auth/request-pin", async (req, res) => {
       });
     }
     if (!adminPassword || adminPassword !== founderPassword) {
-      return res.status(401).json({ error: "Special Founder password is incorrect." });
+      return res.status(401).json({ error: "Founder password is incorrect." });
     }
 
     const founderUser = store.users.find(
@@ -384,9 +384,9 @@ app.post("/api/auth/request-pin", async (req, res) => {
     if (!rawName) {
       return res.status(400).json({ error: "Admin Display name is required." });
     }
-    if (!adminPassword || adminPassword.length < 4) {
+    if (!adminPassword || adminPassword.length < 6) {
       return res.status(400).json({
-        error: "Personal Admin password must be at least 4 characters."
+        error: "Personal Admin password must be at least 6 characters."
       });
     }
 
