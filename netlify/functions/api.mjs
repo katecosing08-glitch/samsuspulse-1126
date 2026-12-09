@@ -5,6 +5,8 @@ import { hashPassword, canDeletePost } from "./auth.mjs";
 const MAX_ADMINS = 5;
 const PIN_TTL_MS = 5 * 60 * 1000;
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_ATTACHMENTS_PER_POST = 4;
+const MAX_ATTACHMENT_DATA_URL_CHARS = 5_200_000;
 const ALLOWED_CATEGORIES = new Set(["Announcements", "General", "Events", "Q&A"]);
 const ALLOWED_REACTIONS = ["heart", "fire", "clap", "laugh"];
 const DEFAULT_INVITE_CODES = [
@@ -20,9 +22,11 @@ const DEFAULT_STATE = {
   usedInviteCodes: [],
   adminInviteClaims: [],
   pendingAdminRequests: [],
+  passwordChangeRecords: [],
   adminUsage: [],
   loginLogs: [],
   auditLogs: [],
+  founderNameOverride: null,
   founderPasswordHash: null,
   posts: [
     {
@@ -37,6 +41,7 @@ const DEFAULT_STATE = {
       timestamp: "11/27/2026, 6:30:00 PM",
       pinned: true,
       editedAt: null,
+      attachments: [],
       reactions: { heart: 1, fire: 0, clap: 0, laugh: 0 },
       replies: [],
       flags: []
@@ -56,7 +61,9 @@ function getAllowedInviteCodes() {
     .filter(Boolean);
 }
 
-function getFounderName() {
+function getFounderName(state = null) {
+  const override = String(state?.founderNameOverride || "").trim();
+  if (override) return override;
   return String(process.env.FOUNDER_NAME || "Samantha Kate Lumbre").trim();
 }
 
@@ -106,6 +113,40 @@ function formatTimestamp() {
   });
 }
 
+function normalizeAttachments(rawAttachments) {
+  if (!Array.isArray(rawAttachments)) return [];
+  const normalized = [];
+
+  for (const item of rawAttachments.slice(0, MAX_ATTACHMENTS_PER_POST)) {
+    if (!item || typeof item !== "object") continue;
+    const dataUrl = String(item.dataUrl || "").trim();
+    if (!dataUrl.startsWith("data:") || dataUrl.length > MAX_ATTACHMENT_DATA_URL_CHARS) {
+      continue;
+    }
+
+    const mimeType = String(item.mimeType || "application/octet-stream")
+      .trim()
+      .slice(0, 120);
+    const rawKind = String(item.kind || "").trim().toLowerCase();
+    const kind =
+      rawKind === "image" || /^data:image\//i.test(dataUrl)
+        ? "image"
+        : rawKind === "video" || /^data:video\//i.test(dataUrl)
+          ? "video"
+          : "file";
+
+    normalized.push({
+      name: String(item.name || "Attachment").trim().slice(0, 180) || "Attachment",
+      mimeType,
+      kind,
+      size: Math.max(0, Number(item.size) || Math.round((dataUrl.length * 3) / 4)),
+      dataUrl
+    });
+  }
+
+  return normalized;
+}
+
 function normalizePost(post, fallbackId = 1) {
   const reactions = post?.reactions && typeof post.reactions === "object" ? post.reactions : {};
   return {
@@ -120,6 +161,7 @@ function normalizePost(post, fallbackId = 1) {
     timestamp: String(post?.timestamp || formatTimestamp()),
     pinned: Boolean(post?.pinned),
     editedAt: post?.editedAt ? String(post.editedAt) : null,
+    attachments: normalizeAttachments(post?.attachments),
     reactions: {
       heart: Number(reactions.heart) || 0,
       fire: Number(reactions.fire) || 0,
@@ -165,6 +207,22 @@ function appendLoginLog(state, name, role, device, event = "LOGIN_VERIFIED") {
   }
 }
 
+function appendPasswordChangeRecord(state, adminName, device, changedBy = "Founder") {
+  if (!Array.isArray(state.passwordChangeRecords)) {
+    state.passwordChangeRecords = [];
+  }
+  state.passwordChangeRecords.unshift({
+    id: crypto.randomUUID(),
+    adminName: String(adminName || "Admin"),
+    device: String(device || "This Device"),
+    changedBy: String(changedBy || "Founder"),
+    timestamp: formatTimestamp()
+  });
+  if (state.passwordChangeRecords.length > 150) {
+    state.passwordChangeRecords = state.passwordChangeRecords.slice(0, 150);
+  }
+}
+
 function sortPostsForFeed(posts) {
   return [...posts].sort((a, b) => {
     if (Boolean(a.pinned) !== Boolean(b.pinned)) {
@@ -190,9 +248,13 @@ async function loadState() {
     pendingAdminRequests: Array.isArray(saved.pendingAdminRequests)
       ? saved.pendingAdminRequests
       : [],
+    passwordChangeRecords: Array.isArray(saved.passwordChangeRecords)
+      ? saved.passwordChangeRecords
+      : [],
     adminUsage: Array.isArray(saved.adminUsage) ? saved.adminUsage : [],
     loginLogs: Array.isArray(saved.loginLogs) ? saved.loginLogs : [],
     auditLogs: Array.isArray(saved.auditLogs) ? saved.auditLogs : [],
+    founderNameOverride: saved.founderNameOverride ? String(saved.founderNameOverride) : null,
     founderPasswordHash: saved.founderPasswordHash || null,
     posts: rawPosts.map((p, idx) => normalizePost(p, idx + 1))
   };
@@ -276,9 +338,11 @@ export default async function handler(req) {
       const device = String(body.device || "This Device").trim() || "This Device";
       const role = String(body.role || "Member").trim();
       const rawName = String(body.name || "").trim();
+
+      const state = await loadState();
       const name =
         isFounderRole(role) && !rawName
-          ? getFounderName()
+          ? getFounderName(state)
           : role.toLowerCase() === "guest" && !rawName
             ? "Guest"
             : rawName;
@@ -287,7 +351,6 @@ export default async function handler(req) {
         return jsonResponse({ error: "Display name is required." }, 400);
       }
 
-      const state = await loadState();
       let consumedInviteCodeHash = "";
       let consumedInviteSlot = null;
       let assignedPin = "";
@@ -300,7 +363,7 @@ export default async function handler(req) {
           await saveState(state);
           return jsonResponse({ error: "Invalid special Founder password." }, 401);
         }
-        const expectedFounder = getFounderName();
+        const expectedFounder = getFounderName(state);
         if (expectedFounder && nameKey(name) !== nameKey(expectedFounder)) {
           return jsonResponse(
             { error: `Founder sign-in is restricted to "${expectedFounder}".` },
@@ -313,15 +376,18 @@ export default async function handler(req) {
         const admins = state.users.filter((u) => isAdminRole(u.role));
         const existingAdmin = admins.find((u) => nameKey(u.name) === nameKey(name));
 
-        if (adminPassword.length < 6) {
-          return jsonResponse({ error: "Admin password must be at least 6 characters." }, 400);
+        if (adminPassword.length < 4) {
+          return jsonResponse({ error: "Admin password must be at least 4 characters." }, 400);
         }
 
         const pwHash = hashPassword(adminPassword);
 
         if (existingAdmin) {
-          if (existingAdmin.passwordHash !== pwHash) {
+          if (existingAdmin.passwordHash && existingAdmin.passwordHash !== pwHash) {
             return jsonResponse({ error: "Invalid personal password for this Admin account." }, 401);
+          }
+          if (!existingAdmin.passwordHash) {
+            existingAdmin.passwordHash = pwHash;
           }
           assignedPin = existingAdmin.adminPin || String(crypto.randomInt(100000, 1000000));
         } else {
@@ -349,6 +415,7 @@ export default async function handler(req) {
             inviteCodeHash: consumedInviteCodeHash,
             inviteSlot: consumedInviteSlot,
             requestedAt: new Date().toISOString(),
+            timestamp: formatTimestamp(),
             status: "pending"
           };
 
@@ -426,6 +493,8 @@ export default async function handler(req) {
       pendingPins.delete(requestId);
 
       const state = await loadState();
+      const nowIso = new Date().toISOString();
+      const nowFormatted = formatTimestamp();
       const existingIdx = state.users.findIndex(
         (u) =>
           nameKey(u.name) === nameKey(record.name) &&
@@ -444,7 +513,8 @@ export default async function handler(req) {
           ...(isAdminRole(record.role)
             ? { adminPin: state.users[existingIdx].adminPin || pin }
             : {}),
-          lastLoginAt: new Date().toISOString()
+          lastLoginAt: nowIso,
+          lastSeen: nowFormatted
         };
         state.users[existingIdx] = savedUser;
       } else {
@@ -462,8 +532,9 @@ export default async function handler(req) {
                 : "✨",
           bio: "",
           ...(isAdminRole(record.role) ? { adminPin: pin } : {}),
-          createdAt: new Date().toISOString(),
-          lastLoginAt: new Date().toISOString()
+          createdAt: nowIso,
+          lastLoginAt: nowIso,
+          lastSeen: nowFormatted
         };
         state.users.push(savedUser);
       }
@@ -479,7 +550,7 @@ export default async function handler(req) {
             name: savedUser.name,
             role: "Admin",
             device: savedUser.device,
-            lastSeenAt: new Date().toISOString()
+            lastSeenAt: nowIso
           };
         } else {
           state.adminInviteClaims.push({
@@ -487,17 +558,19 @@ export default async function handler(req) {
             name: savedUser.name,
             role: "Admin",
             device: savedUser.device,
-            claimedAt: new Date().toISOString(),
-            lastSeenAt: new Date().toISOString()
+            claimedAt: nowIso,
+            lastSeenAt: nowIso
           });
         }
 
         state.adminUsage = Array.isArray(state.adminUsage) ? state.adminUsage : [];
         state.adminUsage.unshift({
           id: crypto.randomUUID(),
+          name: savedUser.name,
           adminName: savedUser.name,
           device: savedUser.device,
-          usedAt: new Date().toISOString()
+          usedAt: nowIso,
+          timestamp: nowFormatted
         });
         if (state.adminUsage.length > 200) state.adminUsage = state.adminUsage.slice(0, 200);
       }
@@ -532,14 +605,14 @@ export default async function handler(req) {
       const currentPassword = String(body.currentPassword || "");
       const newPassword = String(body.newPassword || "");
 
-      if (!name || !currentPassword || newPassword.length < 6) {
+      if (!name || !currentPassword || newPassword.length < 4) {
         return jsonResponse(
-          { error: "Provide Admin name, current password, and a new password (min 6 chars)." },
+          { error: "Provide Admin name, current password, and a new password (min 4 chars)." },
           400
         );
       }
 
-      const state = await loadData();
+      const state = await loadState();
       const adminIndex = state.users.findIndex(
         (u) => isAdminRole(u.role) && nameKey(u.name) === nameKey(name)
       );
@@ -552,6 +625,13 @@ export default async function handler(req) {
       }
 
       state.users[adminIndex].passwordHash = hashPassword(newPassword);
+      state.users[adminIndex].updatedAt = formatTimestamp();
+      appendPasswordChangeRecord(
+        state,
+        state.users[adminIndex].name,
+        state.users[adminIndex].device || "This Device",
+        state.users[adminIndex].name
+      );
       appendAuditLog(state, state.users[adminIndex].name, "Admin", "Changed Admin password");
       await saveState(state);
 
@@ -568,14 +648,14 @@ export default async function handler(req) {
       const currentPassword = String(body.currentPassword || "");
       const newPassword = String(body.newPassword || "");
 
-      if (!currentPassword || newPassword.length < 8) {
+      if (!currentPassword || newPassword.length < 6) {
         return jsonResponse(
-          { error: "Provide current Founder password and a new password (min 8 chars)." },
+          { error: "Provide current Founder password and a new password (min 6 chars)." },
           400
         );
       }
 
-      const state = await loadData();
+      const state = await loadState();
       const activeHash = state.founderPasswordHash || hashPassword(getFounderPasswordEnv());
       if (hashPassword(currentPassword) !== activeHash) {
         return jsonResponse({ error: "Current Founder password is incorrect." }, 401);
@@ -597,14 +677,21 @@ export default async function handler(req) {
     if (method === "PATCH" && path === "/api/auth/profile") {
       const sessionUser = getSessionUser(req);
       if (!sessionUser || String(sessionUser.role).toLowerCase() === "guest") {
-        return jsonResponse({ error: "Only signed-in Members, Admins, or Founder can update profiles." }, 403);
+        return jsonResponse(
+          { error: "Only signed-in Members, Admins, or Founder can update profiles." },
+          403
+        );
       }
 
       const body = await readJsonBody(req);
-      const avatar = String(body.avatar || "✨").trim().slice(0, 8) || "✨";
-      const bio = String(body.bio || "").trim().replace(/\s+/g, " ").slice(0, 110);
+      const rawAvatar = String(body.avatar || "✨").trim();
+      const isDataImage = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(rawAvatar);
+      const avatar = isDataImage
+        ? rawAvatar.slice(0, 450_000)
+        : rawAvatar.slice(0, 12) || "✨";
+      const bio = String(body.bio || "").trim().replace(/\s+/g, " ").slice(0, 140);
 
-      const state = await loadData();
+      const state = await loadState();
       const idx = state.users.findIndex(
         (u) =>
           nameKey(u.name) === nameKey(sessionUser.name) &&
@@ -616,7 +703,7 @@ export default async function handler(req) {
       }
 
       appendAuditLog(state, sessionUser.name, sessionUser.role, "Updated profile badge/bio", bio || avatar);
-      await saveData(state);
+      await saveState(state);
 
       const updatedUser = {
         name: sessionUser.name,
@@ -651,10 +738,10 @@ export default async function handler(req) {
       const sessionUser = getSessionUser(req);
       if (sessionUser) {
         sessions.delete(sessionUser.token);
-        const state = await loadData();
+        const state = await loadState();
         appendLoginLog(state, sessionUser.name, sessionUser.role, sessionUser.device, "LOGOUT");
         appendAuditLog(state, sessionUser.name, sessionUser.role, "Signed out");
-        await saveData(state);
+        await saveState(state);
       }
       return jsonResponse({ ok: true });
     }
@@ -665,7 +752,7 @@ export default async function handler(req) {
         return jsonResponse({ error: "Admin or Founder access required." }, 403);
       }
 
-      const state = await loadData();
+      const state = await loadState();
       const admins = state.users.filter((u) => isAdminRole(u.role));
       const allowedCodes = getAllowedInviteCodes();
       const inviteStatuses = allowedCodes.map((code, idx) => {
@@ -704,7 +791,8 @@ export default async function handler(req) {
         return jsonResponse({ error: "Founder access only." }, 403);
       }
 
-      const state = await loadData();
+      const state = await loadState();
+      const activeFounderName = getFounderName(state);
       const admins = state.users
         .filter((u) => isAdminRole(u.role))
         .map((a) => {
@@ -717,13 +805,28 @@ export default async function handler(req) {
             role: "Admin",
             device: a.device || claim?.device || "This Device",
             adminPin: a.adminPin || "Not set yet",
+            password: a.passwordHash ? "••••••" : "Not set",
+            updatedAt: a.updatedAt || "",
             slot: claim?.slot || null,
             lastLoginAt: a.lastLoginAt || a.createdAt || null
           };
         });
 
+      const pendingAdminRequests = (state.pendingAdminRequests || [])
+        .filter((r) => r.status === "pending")
+        .map((r) => ({
+          ...r,
+          timestamp: r.timestamp || r.requestedAt || ""
+        }));
+
+      const adminUsageLogs = (state.adminUsage || []).slice(0, 100).map((u) => ({
+        ...u,
+        name: u.name || u.adminName || "Admin",
+        timestamp: u.timestamp || u.usedAt || ""
+      }));
+
       return jsonResponse({
-        founderName: sessionUser.name,
+        founderName: activeFounderName,
         founderDevice: sessionUser.device,
         totalRegisteredUsers: state.users.length,
         registeredAdminsCount: admins.length,
@@ -737,13 +840,110 @@ export default async function handler(req) {
           avatar: u.avatar || "✨",
           bio: u.bio || "",
           createdAt: u.createdAt || null,
-          lastLoginAt: u.lastLoginAt || u.createdAt || null
+          lastLoginAt: u.lastLoginAt || u.createdAt || null,
+          lastSeen: u.lastSeen || u.lastLoginAt || u.createdAt || ""
         })),
         admins,
-        pendingAdminRequests: (state.pendingAdminRequests || []).filter((r) => r.status === "pending"),
-        adminUsage: (state.adminUsage || []).slice(0, 100),
+        pendingAdminRequests,
+        passwordChangeRecords: (state.passwordChangeRecords || []).slice(0, 100),
+        adminUsage: adminUsageLogs,
+        adminUsageLogs,
         loginLogs: (state.loginLogs || []).slice(0, 100),
         auditLogs: (state.auditLogs || []).slice(0, 100)
+      });
+    }
+
+    if (method === "PATCH" && path === "/api/founder/profile") {
+      const sessionUser = getSessionUser(req);
+      if (!sessionUser || !isFounderRole(sessionUser.role)) {
+        return jsonResponse({ error: "Only the Founder can update Founder credentials." }, 403);
+      }
+
+      const body = await readJsonBody(req);
+      const nextFounderName = String(body.founderName || body.name || "").trim();
+      const nextFounderPassword = String(body.founderPassword || body.password || "").trim();
+
+      if (nextFounderName.length < 2) {
+        return jsonResponse({ error: "Founder name must be at least 2 characters." }, 400);
+      }
+      if (nextFounderPassword.length < 6) {
+        return jsonResponse({ error: "Founder password must be at least 6 characters." }, 400);
+      }
+
+      const state = await loadState();
+      state.founderNameOverride = nextFounderName;
+      state.founderPasswordHash = hashPassword(nextFounderPassword);
+
+      const founderUserIdx = state.users.findIndex((u) => isFounderRole(u.role));
+      if (founderUserIdx >= 0) {
+        state.users[founderUserIdx].name = nextFounderName;
+        state.users[founderUserIdx].updatedAt = formatTimestamp();
+      }
+
+      const updatedUser = {
+        ...sessionUser,
+        name: nextFounderName
+      };
+      sessions.set(sessionUser.token, {
+        user: updatedUser,
+        expiresAt: Date.now() + SESSION_TTL_MS
+      });
+
+      appendAuditLog(
+        state,
+        nextFounderName,
+        "Founder",
+        "Updated Founder display name and password",
+        sessionUser.device
+      );
+      await saveState(state);
+
+      return jsonResponse({
+        message: "Founder credentials updated.",
+        user: updatedUser
+      });
+    }
+
+    if (method === "PATCH" && path.startsWith("/api/founder/admins/") && path.endsWith("/password")) {
+      const sessionUser = getSessionUser(req);
+      if (!sessionUser || !isFounderRole(sessionUser.role)) {
+        return jsonResponse({ error: "Only the Founder can reset Admin passwords." }, 403);
+      }
+
+      const targetId = decodeURIComponent(
+        path.slice("/api/founder/admins/".length, -"/password".length)
+      );
+      const body = await readJsonBody(req);
+      const nextPassword = String(body.password || "").trim();
+      if (nextPassword.length < 4) {
+        return jsonResponse({ error: "Personal Admin password must be at least 4 characters." }, 400);
+      }
+
+      const state = await loadState();
+      const adminIdx = state.users.findIndex((u) => String(u.id) === targetId && isAdminRole(u.role));
+      if (adminIdx === -1) {
+        return jsonResponse({ error: "Admin account not found." }, 404);
+      }
+
+      state.users[adminIdx].passwordHash = hashPassword(nextPassword);
+      state.users[adminIdx].updatedAt = formatTimestamp();
+      appendPasswordChangeRecord(
+        state,
+        state.users[adminIdx].name,
+        state.users[adminIdx].device || "This Device",
+        sessionUser.name
+      );
+      appendAuditLog(
+        state,
+        sessionUser.name,
+        "Founder",
+        `Reset password for Admin "${state.users[adminIdx].name}"`,
+        state.users[adminIdx].device || "This Device"
+      );
+      await saveState(state);
+
+      return jsonResponse({
+        message: `Updated password for ${state.users[adminIdx].name}.`
       });
     }
 
@@ -763,7 +963,7 @@ export default async function handler(req) {
         return jsonResponse({ error: "Admin PIN must be 6 digits." }, 400);
       }
 
-      const state = await loadData();
+      const state = await loadState();
       const adminIdx = state.users.findIndex((u) => String(u.id) === targetId && isAdminRole(u.role));
       if (adminIdx === -1) {
         return jsonResponse({ error: "Admin account not found." }, 404);
@@ -777,7 +977,7 @@ export default async function handler(req) {
         `Updated 6-digit PIN for Admin "${state.users[adminIdx].name}"`,
         state.users[adminIdx].device || "This Device"
       );
-      await saveState(dataOrState(state));
+      await saveState(state);
 
       return jsonResponse({
         message: `Updated PIN for ${state.users[adminIdx].name}.`,
@@ -798,7 +998,7 @@ export default async function handler(req) {
       const requestId = decodeURIComponent(
         path.slice("/api/founder/admin-requests/".length, -"/approve".length)
       );
-      const state = await loadData();
+      const state = await loadState();
       const reqIdx = (state.pendingAdminRequests || []).findIndex(
         (r) => String(r.id) === requestId && r.status === "pending"
       );
@@ -862,17 +1062,18 @@ export default async function handler(req) {
     if (
       method === "POST" &&
       path.startsWith("/api/founder/admin-requests/") &&
-      path.endsWith("/decline")
+      (path.endsWith("/decline") || path.endsWith("/reject"))
     ) {
       const sessionUser = getSessionUser(req);
       if (!sessionUser || !isFounderRole(sessionUser.role)) {
         return jsonResponse({ error: "Only the Founder can decline Admin requests." }, 403);
       }
 
+      const suffix = path.endsWith("/reject") ? "/reject" : "/decline";
       const requestId = decodeURIComponent(
-        path.slice("/api/founder/admin-requests/".length, -"/decline".length)
+        path.slice("/api/founder/admin-requests/".length, -suffix.length)
       );
-      const state = await loadData();
+      const state = await loadState();
       const reqIdx = (state.pendingAdminRequests || []).findIndex(
         (r) => String(r.id) === requestId && r.status === "pending"
       );
@@ -905,7 +1106,7 @@ export default async function handler(req) {
       const targetId = decodeURIComponent(path.slice("/api/founder/admins/".length));
       const releaseInvite = String(url.searchParams.get("releaseInvite") || "").toLowerCase() === "true";
 
-      const state = await loadData();
+      const state = await loadState();
       const idx = state.users.findIndex((u) => String(u.id) === targetId && isAdminRole(u.role));
       if (idx === -1) {
         return jsonResponse({ error: "Admin account not found." }, 404);
@@ -970,6 +1171,7 @@ export default async function handler(req) {
       const content = String(body.content || "").trim();
       const category = normalizeCategory(body.category);
       const pinPost = Boolean(body.pinned) && isAdminOrFounder(sessionUser.role);
+      const attachments = normalizeAttachments(body.attachments);
 
       if (!title || !content) {
         return jsonResponse({ error: "Both title and content are required." }, 400);
@@ -997,6 +1199,7 @@ export default async function handler(req) {
           timestamp: formatTimestamp(),
           pinned: pinPost,
           editedAt: null,
+          attachments,
           reactions: { heart: 0, fire: 0, clap: 0, laugh: 0 },
           replies: [],
           flags: []
@@ -1163,7 +1366,10 @@ export default async function handler(req) {
       const privileged = isAdminOrFounder(sessionUser.role);
       const isAuthor = post.author.trim().toLowerCase() === sessionUser.name.trim().toLowerCase();
       if (!privileged && !isAuthor) {
-        return jsonResponse({ error: "Only the post author, an Admin, or Founder can edit this post." }, 403);
+        return jsonResponse(
+          { error: "Only the post author, an Admin, or Founder can edit this post." },
+          403
+        );
       }
 
       post.title = title.slice(0, 140);
@@ -1215,8 +1421,4 @@ export default async function handler(req) {
       500
     );
   }
-}
-
-function dataOrState(s) {
-  return s;
 }
