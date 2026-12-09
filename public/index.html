@@ -324,6 +324,8 @@
       align-items: center;
       justify-content: center;
       font-size: 1rem;
+      overflow: hidden;
+      flex-shrink: 0;
     }
 
     .post-author {
@@ -432,6 +434,58 @@
       color: #d1d5db;
       line-height: 1.55;
       white-space: pre-wrap;
+    }
+
+    .post-attachments {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .post-attachment-img-link {
+      display: block;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 197, 66, 0.28);
+    }
+
+    .post-attachment-img-link img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .post-attachment-video-box {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 197, 66, 0.28);
+      background: #000;
+    }
+
+    .post-attachment-video-box video {
+      width: 100%;
+      max-height: 360px;
+      display: block;
+    }
+
+    .post-attachment-video-caption {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      color: #d1d5db;
+    }
+
+    .post-attachment-file-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.86rem;
     }
 
     .post-footer {
@@ -628,6 +682,62 @@
     const openReplies = new Set();
     const editingPostIds = new Set();
 
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderAvatarMarkup(avatar, alt = "User avatar") {
+      const val = String(avatar || "✨").trim();
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val)) {
+        return `<img src="${val}" alt="${escapeHtml(alt)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
+      }
+      return escapeHtml(val || "✨");
+    }
+
+    function renderAttachmentsMarkup(attachments) {
+      if (!Array.isArray(attachments) || !attachments.length) return "";
+      const items = attachments
+        .map((att) => {
+          const safeName = escapeHtml(att?.name || "Attachment");
+          const dataUrl = String(att?.dataUrl || "");
+          if (!dataUrl.startsWith("data:")) return "";
+
+          if (att?.kind === "image" || /^data:image\//i.test(dataUrl)) {
+            return `
+              <a href="${dataUrl}" download="${safeName}" target="_blank" rel="noopener" class="post-attachment-img-link">
+                <img src="${dataUrl}" alt="${safeName}" loading="lazy" />
+              </a>
+            `;
+          }
+
+          if (att?.kind === "video" || /^data:video\//i.test(dataUrl)) {
+            return `
+              <div class="post-attachment-video-box">
+                <video src="${dataUrl}" controls playsinline preload="metadata"></video>
+                <div class="post-attachment-video-caption">🎬 ${safeName}</div>
+              </div>
+            `;
+          }
+
+          return `
+            <a href="${dataUrl}" download="${safeName}" class="post-attachment-file-link">
+              <span>📎</span>
+              <span>${safeName}</span>
+              <span style="color:var(--muted);font-size:0.78rem;">(Download)</span>
+            </a>
+          `;
+        })
+        .filter(Boolean)
+        .join("");
+
+      return items ? `<div class="post-attachments">${items}</div>` : "";
+    }
+
     function readSessionUser() {
       const raw = sessionStorage.getItem("samsuspulse_user");
       if (!raw) {
@@ -670,8 +780,13 @@
       const isGuest = !currentIdentity.isSignedIn || roleLower === "guest";
       const isFounder = currentIdentity.isSignedIn && roleLower === "founder";
 
-      const badgePrefix = !isGuest ? `${currentIdentity.avatar} ` : "";
-      document.getElementById("member-name").textContent = `${badgePrefix}${currentIdentity.name}`;
+      const memberNameEl = document.getElementById("member-name");
+      if (!isGuest) {
+        memberNameEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;vertical-align:middle;"><span class="avatar-chip">${renderAvatarMarkup(currentIdentity.avatar, currentIdentity.name)}</span><span>${escapeHtml(currentIdentity.name)}</span></span>`;
+      } else {
+        memberNameEl.textContent = currentIdentity.name;
+      }
+
       document.getElementById("member-role").textContent = currentIdentity.role;
 
       const founderCmdBtn = document.getElementById("founder-cmd-btn");
@@ -693,6 +808,7 @@
           try {
             await fetch("/api/auth/logout", {
               method: "POST",
+              credentials: "include",
               headers: token ? { Authorization: `Bearer ${token}` } : {}
             });
           } catch {}
@@ -707,6 +823,7 @@
       const token = sessionStorage.getItem("samsuspulse_token");
       try {
         const res = await fetch("/api/auth/me", {
+          credentials: "include",
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
         if (!res.ok) return;
@@ -733,15 +850,6 @@
         sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
         applyIdentityUI();
       } catch {}
-    }
-
-    function escapeHtml(text) {
-      return String(text ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
     }
 
     function isAdminUser() {
@@ -793,6 +901,7 @@
       try {
         const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`, {
           method: "DELETE",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -817,6 +926,7 @@
       try {
         const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/pin`, {
           method: "PATCH",
+          credentials: "include",
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
         const data = await res.json().catch(() => ({}));
@@ -836,6 +946,7 @@
       try {
         const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/react`, {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reaction })
         });
@@ -860,6 +971,7 @@
       try {
         const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`, {
           method: "PATCH",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -889,6 +1001,7 @@
       try {
         const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/replies`, {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -915,6 +1028,7 @@
       try {
         const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/flag`, {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -939,6 +1053,7 @@
       try {
         const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/flags`, {
           method: "DELETE",
+          credentials: "include",
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
         const data = await res.json().catch(() => ({}));
@@ -988,6 +1103,7 @@
           const reactions = post.reactions || { heart: 0, fire: 0, clap: 0, laugh: 0 };
           const replies = Array.isArray(post.replies) ? post.replies : [];
           const flags = Array.isArray(post.flags) ? post.flags : [];
+          const attachments = Array.isArray(post.attachments) ? post.attachments : [];
           const isPinned = Boolean(post.pinned);
           const isEditing = editingPostIds.has(postId);
           const repliesOpen = openReplies.has(postId);
@@ -996,7 +1112,7 @@
             <article class="post-card ${isPinned ? "pinned" : ""}" data-post-id="${escapeHtml(postId)}">
               <div class="post-top">
                 <div class="post-author-row">
-                  <span class="avatar-chip">${escapeHtml(post.avatar || "✨")}</span>
+                  <span class="avatar-chip">${renderAvatarMarkup(post.avatar || "✨", post.author || "Member")}</span>
                   <span class="post-author">${escapeHtml(post.author || "Member")}</span>
                   <span class="role-badge">${escapeHtml(post.role || "Member")}</span>
                   <span class="cat-badge">${escapeHtml(post.category || "General")}</span>
@@ -1070,6 +1186,7 @@
                   : `
                     <h3 class="post-title">${escapeHtml(post.title || "")}</h3>
                     <p class="post-content">${escapeHtml(post.content || "")}</p>
+                    ${renderAttachmentsMarkup(attachments)}
                   `
               }
 
@@ -1197,7 +1314,7 @@
     async function loadPosts() {
       clearError();
       try {
-        const res = await fetch("/api/posts");
+        const res = await fetch("/api/posts", { credentials: "include" });
         const data = await res.json();
         if (!res.ok) {
           showError(data.error || "Failed to load posts.");
@@ -1232,9 +1349,6 @@
       document.body.style.display = "";
       await loadPosts();
     })();
-    document.addEventListener("contextmenu", (event) => {
-  event.preventDefault();
-});
   </script>
 </body>
 </html>
