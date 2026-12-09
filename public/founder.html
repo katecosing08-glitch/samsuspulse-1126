@@ -304,7 +304,7 @@
             <div class="editor-field">
               <label for="founder-password-input">Special Founder Password</label>
               <input
-                type="text"
+                type="password"
                 id="founder-password-input"
                 name="founder_password_editor"
                 autocomplete="new-password"
@@ -352,10 +352,6 @@
   </div>
 
   <script>
-    document.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-    });
-
     function escapeHtml(text) {
       return String(text ?? "")
         .replace(/&/g, "&amp;")
@@ -459,6 +455,7 @@
         if (data.user) {
           sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
         }
+        document.getElementById("founder-password-input").value = "";
         showFounderStatus(data.message || "Founder credentials updated.");
         await loadFounderOverview();
       } catch {
@@ -563,7 +560,6 @@
         }
 
         const founderName = data.founderName || "Samantha Kate Lumbre";
-        const founderPassword = data.founderPassword || "";
         const users = Array.isArray(data.users) ? data.users : [];
         const admins = Array.isArray(data.admins) ? data.admins : [];
         const maxAdmins = data.maxAdmins ?? 5;
@@ -573,14 +569,15 @@
         const pwChanges = Array.isArray(data.passwordChangeRecords)
           ? data.passwordChangeRecords
           : [];
-        const adminUsage = Array.isArray(data.adminUsageLogs) ? data.adminUsageLogs : [];
+        const adminUsage = Array.isArray(data.adminUsageLogs || data.adminUsage)
+          ? (data.adminUsageLogs || data.adminUsage)
+          : [];
         const loginLogs = Array.isArray(data.loginLogs) ? data.loginLogs : [];
         const guestLogins = loginLogs.filter(
           (entry) => String(entry?.role || "").trim().toLowerCase() === "guest"
         );
 
         document.getElementById("founder-name-input").value = founderName;
-        document.getElementById("founder-password-input").value = founderPassword;
 
         document.getElementById("founder-summary").textContent =
           `Founder: ${founderName} • Total Registered Users: ${users.length} • Admins: ${admins.length}/${maxAdmins} • Guest PIN Logs: ${guestLogins.length}`;
@@ -613,7 +610,7 @@
           "registered-admins-list",
           admins,
           (a) => `
-            <span><strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "N/A")}</em> • Password: <code>${escapeHtml(a.password || "Set")}</code> <span class="muted">(${escapeHtml(a.updatedAt || "")})</span></span>
+            <span><strong>${escapeHtml(a.name)}</strong> • Device: <em>${escapeHtml(a.device || "N/A")}</em> • PIN: <code>${escapeHtml(a.adminPin || "N/A")}</code> • Password: <code>${escapeHtml(a.password || "Set")}</code> <span class="muted">(${escapeHtml(a.updatedAt || "")})</span></span>
             <span class="row-actions">
               <button type="button" class="btn-password" data-pw-id="${escapeHtml(a.id)}" data-pw-name="${escapeHtml(a.name)}">Reset Password</button>
               <button type="button" class="btn-reject" data-remove-admin-id="${escapeHtml(a.id)}" data-remove-admin-name="${escapeHtml(a.name)}">Remove</button>
@@ -649,7 +646,7 @@
           "admin-usage-list",
           adminUsage,
           (u) =>
-            `<span><strong>${escapeHtml(u.name)}</strong> • Device: <em>${escapeHtml(u.device || "N/A")}</em></span><span class="muted">${escapeHtml(u.timestamp || "")}</span>`,
+            `<span><strong>${escapeHtml(u.name || u.adminName)}</strong> • Device: <em>${escapeHtml(u.device || "N/A")}</em></span><span class="muted">${escapeHtml(u.timestamp || "")}</span>`,
           "No Admin sign-in history recorded yet."
         );
 
