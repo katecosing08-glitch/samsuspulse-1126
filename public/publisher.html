@@ -196,6 +196,54 @@
       border-color: var(--gold);
     }
 
+    .avatar-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .avatar-preview-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: rgba(12, 12, 16, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .attachments-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .attachment-tile {
+      position: relative;
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(12, 12, 16, 0.9);
+    }
+
+    .attachment-remove-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+    }
+
     .pin-check-row {
       display: flex;
       align-items: center;
@@ -233,7 +281,6 @@
         Samsus<span class="pulse">Pulse</span> <span class="tag">// PUBLISHER</span>
       </div>
       <div class="actions">
-        <!-- Shown ONLY when signed in as Founder -->
         <a href="/founder.html" class="btn-link btn-founder" id="founder-only-btn" style="display: none;">
           👑 Founder Command Center
         </a>
@@ -272,6 +319,19 @@
           <textarea id="post-content" rows="4" maxlength="4000" placeholder="Write your update for the live board..." required></textarea>
         </div>
 
+        <div class="field">
+          <label class="field-label" for="post-attachments-input">
+            Attach Photos, Videos, or Files (Max 4 • Photos auto-compressed, Videos/Files up to 3.5 MB each)
+          </label>
+          <input
+            id="post-attachments-input"
+            type="file"
+            multiple
+            accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip"
+          />
+          <div id="post-attachments-preview" class="attachments-preview-grid"></div>
+        </div>
+
         <label class="pin-check-row" id="pin-option-row" style="display: none;">
           <input type="checkbox" id="post-pinned" />
           <span>PIN THIS POST TO THE TOP OF THE LIVE FEED</span>
@@ -283,11 +343,19 @@
     </section>
 
     <section class="card profile-card">
-      <h2>Member Profile Badge &amp; Bio</h2>
+      <h2>Member Profile Picture &amp; Bio</h2>
       <form id="profile-form">
+        <div class="avatar-upload-row">
+          <div id="avatar-preview" class="avatar-preview-circle">✨</div>
+          <div style="flex: 1;">
+            <label class="field-label" for="profile-photo-input">Upload Photo (Gallery / Files)</label>
+            <input id="profile-photo-input" type="file" accept="image/*" />
+          </div>
+        </div>
+
         <div class="grid-2">
           <div class="field">
-            <label class="field-label" for="profile-avatar">Badge Avatar</label>
+            <label class="field-label" for="profile-avatar">Or Choose Emoji Badge</label>
             <select id="profile-avatar">
               <option value="✨">✨ Sparkle</option>
               <option value="👑">👑 Crown</option>
@@ -311,6 +379,122 @@
   </div>
 
   <script>
+    let selectedAvatarValue = "✨";
+    let pendingPostAttachments = [];
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function setStatusMsg(elId, msg, isOk = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.className = isOk ? "status ok" : "status";
+      el.textContent = msg;
+    }
+
+    function renderAvatarBadge(targetEl, avatarValue, altText = "Avatar") {
+      if (!targetEl) return;
+      const val = String(avatarValue || "✨").trim();
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val)) {
+        targetEl.innerHTML = `<img src="${val}" alt="${escapeHtml(altText)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
+      } else {
+        targetEl.textContent = val || "✨";
+      }
+    }
+
+    function compressImageDataUrl(file, maxDimension = 1280, quality = 0.82, squareCrop = false) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+
+            if (squareCrop) {
+              canvas.width = maxDimension;
+              canvas.height = maxDimension;
+              const side = Math.min(img.width, img.height);
+              const sx = (img.width - side) / 2;
+              const sy = (img.height - side) / 2;
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, maxDimension, maxDimension);
+            } else {
+              const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            }
+
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => reject(new Error("Could not decode image file."));
+          img.src = reader.result;
+        };
+        reader.onerror = () => reject(new Error("Could not read file."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Could not read file."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      const units = ["B", "KB", "MB"];
+      const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function renderPendingAttachments() {
+      const container = document.getElementById("post-attachments-preview");
+      if (!container) return;
+      if (!pendingPostAttachments.length) {
+        container.innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = pendingPostAttachments
+        .map((att, idx) => {
+          let mediaHtml = `<div style="padding:14px 10px;text-align:center;font-size:0.82rem;word-break:break-word;">📎 ${escapeHtml(att.name)}<br><small style="color:var(--muted);">${formatBytes(att.size)}</small></div>`;
+          if (att.kind === "image") {
+            mediaHtml = `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" style="width:100%;height:110px;object-fit:cover;display:block;" />`;
+          } else if (att.kind === "video") {
+            mediaHtml = `<video src="${att.dataUrl}" muted playsinline style="width:100%;height:110px;object-fit:cover;display:block;background:#000;"></video>`;
+          }
+
+          return `
+            <div class="attachment-tile">
+              ${mediaHtml}
+              <div style="padding:6px 8px;font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${escapeHtml(att.name)}
+              </div>
+              <button type="button" class="attachment-remove-btn" data-remove-att="${idx}">✕</button>
+            </div>
+          `;
+        })
+        .join("");
+
+      container.querySelectorAll("[data-remove-att]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const index = Number(btn.getAttribute("data-remove-att"));
+          pendingPostAttachments.splice(index, 1);
+          renderPendingAttachments();
+        });
+      });
+    }
+
     function getAuthHeaders() {
       const token = sessionStorage.getItem("samsuspulse_token");
       return token ? { Authorization: `Bearer ${token}` } : {};
@@ -320,26 +504,37 @@
       const name = String(user?.name || "Member").trim();
       const role = String(user?.role || "Member").trim();
       const roleLower = role.toLowerCase();
-      const avatar = String(user?.avatar || (roleLower === "founder" ? "👑" : roleLower === "admin" ? "🛡️" : "✨"));
+      const defaultEmoji = roleLower === "founder" ? "👑" : roleLower === "admin" ? "🛡️" : "✨";
+      const avatar = String(user?.avatar || defaultEmoji).trim() || defaultEmoji;
+      const isImageAvatar = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(avatar);
 
-      document.getElementById("posting-as-label").textContent = `Posting as ${avatar} ${name} (${role})`;
+      selectedAvatarValue = avatar;
+      renderAvatarBadge(document.getElementById("avatar-preview"), avatar, name);
+
+      const bannerLabel = document.getElementById("posting-as-label");
+      if (isImageAvatar) {
+        bannerLabel.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;"><span style="width:24px;height:24px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--gold);"><img src="${avatar}" alt="${escapeHtml(name)}" style="width:100%;height:100%;object-fit:cover;" /></span><span>Posting as ${escapeHtml(name)} (${escapeHtml(role)})</span></span>`;
+      } else {
+        bannerLabel.textContent = `Posting as ${avatar} ${name} (${role})`;
+      }
 
       const avatarSelect = document.getElementById("profile-avatar");
-      const hasOption = Array.from(avatarSelect.options).some((opt) => opt.value === avatar);
-      if (!hasOption && avatar) {
-        const customOpt = document.createElement("option");
-        customOpt.value = avatar;
-        customOpt.textContent = `${avatar} Custom`;
-        avatarSelect.prepend(customOpt);
+      if (!isImageAvatar) {
+        const hasOption = Array.from(avatarSelect.options).some((opt) => opt.value === avatar);
+        if (!hasOption && avatar) {
+          const customOpt = document.createElement("option");
+          customOpt.value = avatar;
+          customOpt.textContent = `${avatar} Custom`;
+          avatarSelect.prepend(customOpt);
+        }
+        avatarSelect.value = avatar;
       }
-      avatarSelect.value = avatar;
+
       document.getElementById("profile-bio").value = String(user?.bio || "");
 
-      // Exclusive Founder button only when role is Founder
       const founderBtn = document.getElementById("founder-only-btn");
       founderBtn.style.display = roleLower === "founder" ? "inline-flex" : "none";
 
-      // Pin checkbox for Admin or Founder
       const pinRow = document.getElementById("pin-option-row");
       pinRow.style.display = roleLower === "founder" || roleLower === "admin" ? "flex" : "none";
     }
@@ -377,11 +572,76 @@
       }
     }
 
+    document.getElementById("profile-photo-input")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        selectedAvatarValue = await compressImageDataUrl(file, 160, 0.8, true);
+        renderAvatarBadge(document.getElementById("avatar-preview"), selectedAvatarValue);
+        setStatusMsg("profile-status", "Photo ready — click Save Profile to apply.", true);
+      } catch (err) {
+        setStatusMsg("profile-status", err?.message || "Could not process profile photo.", false);
+      }
+    });
+
+    document.getElementById("profile-avatar")?.addEventListener("change", (e) => {
+      selectedAvatarValue = e.target.value || "✨";
+      const photoInput = document.getElementById("profile-photo-input");
+      if (photoInput) photoInput.value = "";
+      renderAvatarBadge(document.getElementById("avatar-preview"), selectedAvatarValue);
+    });
+
+    document.getElementById("post-attachments-input")?.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      setStatusMsg("publish-status", "");
+
+      for (const file of files) {
+        if (pendingPostAttachments.length >= 4) {
+          setStatusMsg("publish-status", "Maximum of 4 attachments per post.", false);
+          break;
+        }
+
+        try {
+          if (file.type.startsWith("image/")) {
+            const dataUrl = await compressImageDataUrl(file, 1280, 0.82, false);
+            pendingPostAttachments.push({
+              name: file.name,
+              mimeType: "image/jpeg",
+              kind: "image",
+              size: Math.round((dataUrl.length * 3) / 4),
+              dataUrl
+            });
+          } else {
+            if (file.size > 3.6 * 1024 * 1024) {
+              setStatusMsg(
+                "publish-status",
+                `"${file.name}" exceeds the 3.5 MB limit for videos/files.`,
+                false
+              );
+              continue;
+            }
+            const dataUrl = await readFileAsDataUrl(file);
+            pendingPostAttachments.push({
+              name: file.name,
+              mimeType: file.type || "application/octet-stream",
+              kind: file.type.startsWith("video/") ? "video" : "file",
+              size: file.size,
+              dataUrl
+            });
+          }
+        } catch (err) {
+          setStatusMsg("publish-status", err?.message || `Could not attach ${file.name}.`, false);
+        }
+      }
+
+      e.target.value = "";
+      renderPendingAttachments();
+    });
+
     document.getElementById("publish-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const statusEl = document.getElementById("publish-status");
-      statusEl.className = "status";
-      statusEl.textContent = "";
+      setStatusMsg("publish-status", "");
 
       const title = document.getElementById("post-title").value.trim();
       const category = document.getElementById("post-category").value;
@@ -396,28 +656,33 @@
             "Content-Type": "application/json",
             ...getAuthHeaders()
           },
-          body: JSON.stringify({ title, category, content, pinned })
+          body: JSON.stringify({
+            title,
+            category,
+            content,
+            pinned,
+            attachments: pendingPostAttachments
+          })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          statusEl.textContent = data.error || "Could not publish post.";
+          setStatusMsg("publish-status", data.error || "Could not publish post.", false);
           return;
         }
-        statusEl.className = "status ok";
-        statusEl.textContent = "Published to live board! Redirecting...";
+        pendingPostAttachments = [];
+        renderPendingAttachments();
+        setStatusMsg("publish-status", "Published to live board! Redirecting...", true);
         setTimeout(() => window.location.replace("/index.html"), 350);
       } catch {
-        statusEl.textContent = "Network error while publishing post.";
+        setStatusMsg("publish-status", "Network error while publishing post.", false);
       }
     });
 
     document.getElementById("profile-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const statusEl = document.getElementById("profile-status");
-      statusEl.className = "status";
-      statusEl.textContent = "";
+      setStatusMsg("profile-status", "");
 
-      const avatar = document.getElementById("profile-avatar").value;
+      const avatar = selectedAvatarValue || document.getElementById("profile-avatar").value;
       const bio = document.getElementById("profile-bio").value.trim();
 
       try {
@@ -432,25 +697,22 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          statusEl.textContent = data.error || "Could not save profile.";
+          setStatusMsg("profile-status", data.error || "Could not save profile.", false);
           return;
         }
         if (data.user) {
           sessionStorage.setItem("samsuspulse_user", JSON.stringify(data.user));
           applyUserRoleView(data.user);
         }
-        statusEl.className = "status ok";
-        statusEl.textContent = "Profile badge and bio saved.";
+        setStatusMsg("profile-status", "Profile picture and bio saved.", true);
       } catch {
-        statusEl.textContent = "Network error while saving profile.";
+        setStatusMsg("profile-status", "Network error while saving profile.", false);
       }
     });
 
     document.getElementById("refresh-data-btn").addEventListener("click", async () => {
       await initPublisherPage();
-      const statusEl = document.getElementById("publish-status");
-      statusEl.className = "status ok";
-      statusEl.textContent = "Session & profile refreshed.";
+      setStatusMsg("publish-status", "Session & profile refreshed.", true);
     });
 
     document.getElementById("signout-btn").addEventListener("click", async () => {
@@ -470,9 +732,6 @@
       const ok = await initPublisherPage();
       if (ok) document.body.style.display = "";
     })();
-    document.addEventListener("contextmenu", (event) => {
-  event.preventDefault();
-});
   </script>
 </body>
 </html>
